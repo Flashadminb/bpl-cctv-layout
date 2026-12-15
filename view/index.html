@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BPL CCTV · Floor View</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('bpl.theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
 <script src="../assets/bpl-store.js"></script>
 <script src="../assets/config.js"></script>
 <script src="../assets/bpl-cloud.js"></script>
@@ -20,6 +21,7 @@
 --color-accent-100:#2a2408;--color-accent-200:#3b330b;--color-accent-300:#5c4f0e;--color-accent-400:#ffe04d;--color-accent-500:#ffd000;--color-accent-600:#ffdc3d;--color-accent-700:#ffd000;--color-accent-800:#ffe680;--color-accent-900:#fff4c2;
 --shadow-sm:0 1px 2px rgba(0,0,0,.5);--shadow-md:0 4px 14px rgba(0,0,0,.5);--shadow-lg:0 16px 40px rgba(0,0,0,.65);
 --map-bg:#ffffff;--cell-bg:#ffffff;--cell-line:#1d1d1d;--cell-ink:#111111;--dock-bg:#f1f1ee;--zone-line:#7a7a7a;--zone-bg:rgba(0,0,0,.035);--wall:#1d1d1d;--pillar:#1d1d1d;--pillar-ink:#ffffff;--cam:#ffd000;--cam-ink:#111111;--cam-empty:#111111;--cam-empty-ink:#ffd000;--sel:#ff9f0a}
+:root[data-theme=dark]{--map-bg:#1c1f26;--cell-bg:#272b34;--cell-line:#4a5260;--cell-ink:#eeece6;--dock-bg:#30353f;--zone-line:#5f6777;--zone-bg:rgba(255,255,255,.035);--wall:#aab2bf;--pillar:#4b5361;--pillar-ink:#ffffff;--cam:#ffd000;--cam-ink:#111111;--cam-empty:#14161b;--cam-empty-ink:#ffd000;--conv:oklch(0.82 0.16 90);--conv-line:oklch(0.62 0.13 85);--cage-a:rgba(255,208,0,.22);--cage-b:rgba(255,208,0,.05);--sel:#ffd000}
 html,body{margin:0;height:100%;overflow:hidden;background:#0e0e0e;color:#f2f0e8;font-family:"Archivo","IBM Plex Sans Thai",system-ui,sans-serif}
 *{box-sizing:border-box}
 a{color:#ffd000} a:hover{color:#ffe680}
@@ -42,7 +44,8 @@ input[type=range]{accent-color:#ffd000;width:100%}
     </div>
     <span style="{{ modeStyle }}">{{ modeLabel }}</span>
     <div style="position:relative;flex:1 1 200px;max-width:520px;min-width:120px">
-      <input class="input" placeholder="ค้นหา สาขา · FD · เลขกล้อง · ประตู · HUB" value="{{ q }}" onChange="{{ onQ }}" onKeyDown="{{ onQKey }}" style="height:40px;width:100%;font-size:14px;padding-left:12px"/>
+      <input class="input" placeholder="ค้นหา สาขา · FD · เลขกล้อง · ประตู · HUB" value="{{ q }}" onChange="{{ onQ }}" onKeyDown="{{ onQKey }}" style="height:40px;width:100%;font-size:14px;padding-left:12px;padding-right:46px"/>
+      <button onClick="{{ voice }}" title="กดแล้วพูด เช่น &quot;กล้อง 565&quot; หรือ &quot;2 บี เอ็น เจ&quot;" style="{{ micStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></button>
       <sc-if value="{{ showResults }}" hint-placeholder-val="{{ false }}">
         <div style="position:absolute;left:0;right:0;top:44px;background:var(--color-bg);border:2px solid var(--color-text);max-height:60vh;overflow-y:auto;box-shadow:var(--shadow-lg)">
           <div style="padding:8px 12px;font-size:11px;font-weight:700;border-bottom:1px solid var(--color-neutral-300)">พบ {{ resultCount }} รายการ</div>
@@ -56,6 +59,8 @@ input[type=range]{accent-color:#ffd000;width:100%}
       </sc-if>
     </div>
     <button onClick="{{ toggleCones }}" style="{{ coneBtn }}">มุมกล้องทั้งหมด</button>
+    <button onClick="{{ toggleTheme }}" title="สลับพื้นหลังมืด / สว่าง" style="{{ themeBtn }}">{{ themeLabel }}</button>
+    <button onClick="{{ fullScreen }}" title="เต็มจอ (สำหรับจอทีวี / แท็บเล็ต)" style="{{ themeBtn }}">⛶</button>
     <div style="display:flex;align-items:center;border:1px solid #333;height:36px;background:#161616;flex:none">
       <button onClick="{{ zoomOut }}" style="width:34px;height:32px;border:0;background:transparent;color:inherit;cursor:pointer;font-size:18px;font-weight:700">−</button>
       <button onClick="{{ zoomIn }}" style="width:34px;height:32px;border:0;border-left:1px solid var(--color-text);background:transparent;color:inherit;cursor:pointer;font-size:18px;font-weight:700">+</button>
@@ -91,9 +96,10 @@ input[type=range]{accent-color:#ffd000;width:100%}
     <div style="position:absolute;left:16px;bottom:16px;background:#141414;color:#f2f0e8;border:1px solid #333;box-shadow:var(--shadow-md);padding:10px 12px;display:grid;grid-template-columns:auto auto;gap:6px 10px;align-items:center;font-size:11px;line-height:16px;white-space:nowrap;z-index:10" onPointerDown="{{ stop }}">
       <div style="background:#ffd000;color:#111;border:1.5px solid #ffd000;font-weight:700;font-size:10px;padding:0 4px;text-align:center">292</div><span>กล้อง มีภาพแล้ว</span>
       <div style="background:#111;color:#ffd000;border:1.5px solid #ffd000;font-weight:700;font-size:10px;padding:0 4px;text-align:center">293</div><span>กล้อง ยังไม่มีภาพ</span>
-      <div style="height:14px;background:#fff;border:1px solid #fff"></div><span>ช่องดร็อปสาขา</span>
-      <div style="height:14px;background:oklch(0.89 0.15 96);border:1px solid oklch(0.66 0.13 88)"></div><span>สายพาน</span>
-      <div style="height:14px;background:#f1f1ee;border:2px solid #777"></div><span>ประตู / ช่องจอด</span>
+      <div style="height:14px;background:var(--cell-bg);border:1px solid var(--cell-line)"></div><span>ช่องดร็อปสาขา</span>
+      <div style="height:14px;background:var(--conv, oklch(0.89 0.15 96));border:1px solid var(--conv-line, oklch(0.66 0.13 88))"></div><span>สายพาน</span>
+      <div style="height:14px;background:var(--dock-bg);border:2px solid var(--cell-line)"></div><span>ประตู / ช่องจอด</span>
+      <div style="height:14px;background:repeating-linear-gradient(45deg,var(--cage-a,#fff3a8) 0 4px,var(--cage-b,#fff) 4px 8px);border:2px solid var(--wall)"></div><span>กรง (คลิกเพื่อขยาย)</span>
     </div>
 
     <sc-if value="{{ hasHover }}" hint-placeholder-val="{{ false }}">
@@ -131,7 +137,7 @@ input[type=range]{accent-color:#ffd000;width:100%}
             </div>
             <button class="btn btn-ghost btn-icon" onClick="{{ closeCage }}" title="ปิด (Esc)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
           </div>
-          <div style="flex:1;min-height:0;overflow:auto;padding:12px;background:#e9e7e2">
+          <div style="flex:1;min-height:0;overflow:auto;padding:12px;background:#101217">
             <div style="{{ cageStage }}"><div style="{{ cageWorld }}">
               <svg width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:39"><sc-for list="{{ cageCones }}" as="c" hint-placeholder-count="0"><path d="{{ c.d }}" style="{{ c.s }}"></path></sc-for></svg>
               <sc-for list="{{ cageItems }}" as="it" hint-placeholder-count="0">
@@ -216,7 +222,7 @@ input[type=range]{accent-color:#ffd000;width:100%}
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
-  state = { cage: null, ready: false, layout: null, imgs: {}, zoom: 0.5, pan: { x: 0, y: 0 }, hover: null, open: null, q: '', showCones: false, light: '', drag: null, online: true };
+  state = { listening: false, cage: null, ready: false, layout: null, imgs: {}, zoom: 0.5, pan: { x: 0, y: 0 }, hover: null, open: null, q: '', showCones: false, light: '', drag: null, online: true };
 
   componentDidMount() {
     const go = async () => {
@@ -225,7 +231,7 @@ class Component extends DCLogic {
       if (!(await BPL.cloud.accessFresh())) { BPL.cloud.logout(); return; }
       const d = await BPL.cloud.viewLoad(new URLSearchParams(location.search).get('sheet'));
       if (d.authError) { BPL.cloud.logout(); return; }
-      this.apply(d, this.fit);
+      this.apply(d, () => { this.fit(); const q = new URLSearchParams(location.search).get('q'); if (q) { const h = this.matches(q); this.setState({ q }); if (h[0]) setTimeout(() => { this.focus(h[0]); this.setState({ q: '' }); }, 300); } });
       BPL.cloud.watch(d => { const before = JSON.stringify(BPL.bounds(this.els())); this.apply(d, () => { const after = BPL.bounds(this.els()); if (!this.userMoved || JSON.stringify(after) !== before) { this.userMoved = false; this.fit(); } }); });
     };
     go();
@@ -280,6 +286,29 @@ class Component extends DCLogic {
     return [...this.els(), ...this.kids().map(x => x.k)].filter(e => e.type !== 'pillar' && [e.branch, e.fd, e.chute, e.code, e.no, e.name, e.label, e.hub].some(v => v && String(v).toLowerCase().includes(q)));
   }
 
+  // voice search: Thai speech → branch code / camera number
+  voice = () => {
+    const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!R) { alert('เครื่อง/เบราว์เซอร์นี้ยังไม่รองรับการสั่งด้วยเสียง ลองใช้ Chrome บน Android หรือคอมพิวเตอร์'); return; }
+    if (this.rec) { this.rec.stop(); return; }
+    const rec = new R(); this.rec = rec; rec.lang = 'th-TH'; rec.interimResults = false; rec.maxAlternatives = 5;
+    rec.onresult = ev => {
+      const alts = [...ev.results[0]].map(a => a.transcript), tries = [];
+      alts.forEach(t => { tries.push(this.spoken(t)); tries.push(t.trim()); });
+      const q = tries.find(t => t && this.matches(t).length) || tries[0] || '';
+      const h = this.matches(q); this.setState({ q }); if (h.length === 1 || (h[0] && h[0].type === 'cam')) { this.focus(h[0]); this.setState({ q: '' }); }
+    };
+    rec.onend = () => { this.rec = null; this.setState({ listening: false }); };
+    rec.onerror = () => { this.rec = null; this.setState({ listening: false }); };
+    this.setState({ listening: true }); rec.start();
+  };
+  spoken(t) {
+    const W = [['ดับเบิลยู', 'W'], ['ดับบลิว', 'W'], ['เอ็กซ์', 'X'], ['เอ็กซ', 'X'], ['เอ็ม', 'M'], ['เอ็น', 'N'], ['แอล', 'L'], ['เอฟ', 'F'], ['เอช', 'H'], ['เอส', 'S'], ['อาร์', 'R'], ['แซด', 'Z'], ['เซด', 'Z'], ['วาย', 'Y'], ['คิว', 'Q'], ['เจ', 'J'], ['เค', 'K'], ['บี', 'B'], ['ซี', 'C'], ['ดี', 'D'], ['จี', 'G'], ['พี', 'P'], ['ที', 'T'], ['วี', 'V'], ['ยู', 'U'], ['ไอ', 'I'], ['โอ', 'O'], ['เอ', 'A'], ['อี', 'E'],
+      ['ศูนย์', '0'], ['หนึ่ง', '1'], ['สอง', '2'], ['สาม', '3'], ['สี่', '4'], ['ห้า', '5'], ['หก', '6'], ['เจ็ด', '7'], ['แปด', '8'], ['เก้า', '9']];
+    let s = String(t).replace(/กล้อง(ตัว)?(ที่)?|ช่อง|สาขา|ค้นหา|ไปที่|เลข/g, ' ');
+    W.forEach(([a, b]) => { s = s.split(a).join(b); });
+    return s.replace(/[\s\-]+/g, '').toUpperCase();
+  }
   bgOf(src, extra) { return Object.assign({ width: '100%', aspectRatio: '16/9', background: `#000 url("${src}") center/contain no-repeat` }, extra || {}); }
   renderVals() {
     const s = this.state, ready = s.ready && window.BPL, CW = ready ? BPL.CW : 64, CH = ready ? BPL.CH : 22, els = this.els();
@@ -310,8 +339,9 @@ class Component extends DCLogic {
       if (cg) BPL.camsFor(cg, els).forEach(c => focusCams.add(c.id));
       cones = els.filter(e => e.type === 'cam' && (s.showCones || focusCams.has(e.id))).map(c => ({ d: BPL.cone(c), s: focusCams.has(c.id) ? strong : { fill: 'rgba(255,200,0,.10)', stroke: 'rgba(190,140,0,.45)', strokeWidth: 1 } }));
     }
-    const worldStyle = { position: 'absolute', left: 0, top: 0, width: cols * CW, height: rows * CH, transformOrigin: '0 0', transform: `translate(${s.pan.x}px,${s.pan.y}px) scale(${s.zoom})`, background: '#fff', boxShadow: '0 0 0 1px #000, 0 24px 70px rgba(0,0,0,.7)' };
-    const canvasStyle = { position: 'relative', overflow: 'hidden', background: '#0e0e0e', cursor: s.drag && this.moved ? 'grabbing' : 'grab', touchAction: 'none', userSelect: 'none' };
+    const worldStyle = { position: 'absolute', left: 0, top: 0, width: cols * CW, height: rows * CH, transformOrigin: '0 0', transform: `translate(${s.pan.x}px,${s.pan.y}px) scale(${s.zoom})`, background: 'var(--map-bg, #fff)', boxShadow: '0 0 0 1px rgba(255,255,255,.08), 0 0 0 1px #000, 0 30px 90px rgba(0,0,0,.75)' };
+    if (BPL.isDark && BPL.isDark()) Object.assign(worldStyle, { backgroundImage: 'radial-gradient(rgba(255,255,255,.07) 1.2px, transparent 1.4px)', backgroundSize: CW + 'px ' + CH + 'px' });
+    const canvasStyle = { position: 'relative', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 40%, #171a21 0%, #0c0e12 70%)', cursor: s.drag && this.moved ? 'grabbing' : 'grab', touchAction: 'none', userSelect: 'none' };
 
     const imgOf = c => s.imgs[c.no];
     const label = x => x.type === 'drop' ? (x.branch || x.fd || 'ช่อง') : x.type === 'cam' ? 'กล้อง ' + x.no : (x.label || KIND[x.type]);
@@ -355,7 +385,7 @@ class Component extends DCLogic {
       const sc = Math.max(0.3, Math.min(1.4, availW / W, availH / H));
       cageWrap = { position: 'absolute', inset: 0, paddingRight: side, background: 'rgba(14,14,14,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 18 };
       cagePanel = { width: 'min(1500px, calc(100% - 40px))', maxHeight: 'calc(100% - 32px)', display: 'flex', flexDirection: 'column', background: 'var(--color-bg)', border: '2px solid var(--color-text)', boxShadow: 'var(--shadow-lg)' };
-      cageStage = { position: 'relative', width: W * sc, height: H * sc, margin: '0 auto', background: '#fff', boxShadow: '0 0 0 1px #000' };
+      cageStage = { position: 'relative', width: W * sc, height: H * sc, margin: '0 auto', background: 'var(--map-bg, #fff)', boxShadow: '0 0 0 1px rgba(255,255,255,.1), 0 0 40px rgba(255,208,0,.12)' };
       cageWorld = { position: 'absolute', left: 0, top: 0, width: W, height: H, transform: 'scale(' + sc + ')', transformOrigin: '0 0' };
       const inCage = BPL.cageCams(cg, els), act = new Set([openEl, hovEl].filter(Boolean).flatMap(x => x.type === 'cam' ? [x.id] : this.camsOf(x, els).map(c => c.id)));
       cageCones = inCage.map(c => ({ d: BPL.cone(c), s: act.has(c.id) ? { fill: 'rgba(255,200,0,.32)', stroke: '#c99700', strokeWidth: 1.5 } : { fill: 'rgba(255,200,0,.10)', stroke: 'rgba(190,140,0,.45)', strokeWidth: 1 } }));
@@ -374,6 +404,11 @@ class Component extends DCLogic {
       q: s.q, onQ: ev => this.setState({ q: ev.target.value }), onQKey: ev => { if (ev.key === 'Enter' && hits[0]) { this.focus(hits[0]); } },
       showResults: !!s.q.trim(), results, resultCount: hits.length,
       toggleCones: () => this.setState({ showCones: !s.showCones }),
+      voice: this.voice, micStyle: { position: 'absolute', right: 4, top: 4, width: 36, height: 32, border: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: s.listening ? '#ff3b30' : 'transparent', color: s.listening ? '#fff' : '#ffd000', boxShadow: s.listening ? '0 0 0 4px rgba(255,59,48,.35)' : 'none' },
+      toggleTheme: () => { const d = BPL.isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = d; try { localStorage.setItem('bpl.theme', d); } catch (e) {} this.forceUpdate(); },
+      themeLabel: ready && BPL.isDark() ? '☀' : '☾',
+      themeBtn: { height: 36, minWidth: 38, padding: '0 10px', border: '1px solid #333', background: '#161616', color: '#cfcfcf', fontWeight: 700, fontSize: 15, cursor: 'pointer' },
+      fullScreen: () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); },
       coneBtn: { height: 36, padding: '0 12px', border: '1px solid ' + (s.showCones ? '#ffd000' : '#333'), background: s.showCones ? '#2a2408' : '#161616', color: s.showCones ? '#ffd000' : '#cfcfcf', fontWeight: 700, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' },
       zoomIn: () => this.zoomBy(1.25), zoomOut: () => this.zoomBy(0.8), fit: this.fit,
       canvasRef: this.canvasRef, canvasDown: this.canvasDown, canvasStyle, worldStyle, worldW: cols * CW, worldH: rows * CH, items, cones,

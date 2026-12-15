@@ -77,7 +77,8 @@
   }
 
   // ---------- render ----------
-  const YEL = 'oklch(0.89 0.15 96)', YEL_D = 'oklch(0.66 0.13 88)';
+  const YEL0 = 'oklch(0.89 0.15 96)', YEL_D0 = 'oklch(0.66 0.13 88)';
+  const isDark = () => typeof document !== 'undefined' && !!document.documentElement && !!document.documentElement.dataset && document.documentElement.dataset.theme === 'dark';
   const ORDER = { cage: 2, zone: 0, shape: 1, wall: 2, door: 2, dock: 2, slide: 3, conveyor: 3, drop: 4, barrow: 5, line: 5, curve: 5, text: 6, pillar: 6, pin: 7, cam: 8 };
   const DEFZ = { cage: 2, zone: 1, shape: 1, wall: 2, door: 2, dock: 2, pillar: 2, slide: 3, conveyor: 3, drop: 3, barrow: 4, line: 4, curve: 4, text: 4, pin: 5, cam: 5 };
   const zOf = e => +e.z || DEFZ[e.type] || 3;
@@ -97,6 +98,9 @@
     const on = o.sel && o.sel.has(e.id), hl = o.hl && o.hl.has(e.id);
     const line = (fs, w, extra) => Object.assign({ fontSize: fs, lineHeight: 1.1, fontWeight: wt || w, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxInlineSize: '100%' }, extra || {});
     const center = { display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' };
+    // dark theme: sheet colours become soft tints of the dark cell colour, text stays light
+    const dk = isDark(), F = c => c && dk ? 'color-mix(in oklab, ' + c + ' 34%, var(--cell-bg, #272b34))' : c, K = c => dk ? null : c;
+    const YEL = V('conv', YEL0), YEL_D = V('conv-line', YEL_D0);
     let op = (e.op == null ? 100 : +e.op) / 100; if (o.dim && !o.dim.has(e.id)) op *= 0.22; if (op < 1) b.opacity = op;
     if (tv) b.writingMode = 'vertical-rl';
     let simple = false;
@@ -104,7 +108,7 @@
       case 'drop': {
         it.a = e.branch || '—'; it.b = e.fd || ''; it.c = e.chute || ''; it.d = e.code || '';
         const n = 1 + [it.b, it.c, it.d].filter(Boolean).length, fa = fitFs(it.a, TW - 6, TH / n * 1.1, 26);
-        Object.assign(b, { background: hl ? ACC : (e.fill || V('cell-bg', '#fff')), color: hl ? '#111' : (e.ink || INK), border: '1px solid ' + V('cell-line', '#201e1d'), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-evenly', padding: '2px', textAlign: 'center' });
+        Object.assign(b, { background: hl ? ACC : (F(e.fill) || V('cell-bg', '#fff')), color: hl ? '#111' : (K(e.ink) || INK), border: '1px solid ' + V('cell-line', '#201e1d'), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-evenly', padding: '2px', textAlign: 'center' });
         it.sa = line(fa, 800, { textOverflow: 'clip' });
         [['b', it.b], ['c', it.c], ['d', it.d]].forEach(([k, t]) => it['s' + k] = line(Math.min(fa * 0.9, fitFs(t, TW - 6, TH / n, 20)), 600, { opacity: 0.72 }));
         it.title = [e.branch, e.fd, e.chute].filter(Boolean).join(' · ');
@@ -128,12 +132,12 @@
       }
       case 'slide': {
         const base = e.fill || YEL;
-        Object.assign(b, center, { background: `linear-gradient(${H > W ? 180 : 90}deg, transparent, ${base})`, border: '1px solid ' + YEL_D, color: e.ink || INK });
+        Object.assign(b, center, { background: `linear-gradient(${H > W ? 180 : 90}deg, transparent, ${base})`, border: '1px solid ' + YEL_D, color: K(e.ink) || INK });
         it.a = e.label || ''; it.sa = line(fitFs(it.a, TW - 6, TH, 14), 700); simple = true; break;
       }
       case 'dock': {
         const tall = TH > CH * 1.2; it.a = e.label || ''; it.b = e.hub || '';
-        Object.assign(b, { background: hl ? ACC : (e.fill || V('dock-bg', '#eae9e9')), color: hl ? '#111' : (e.ink || INK), border: '2px solid ' + V('cell-line', '#201e1d'), padding: tall ? '4px' : '0 6px', display: 'flex', flexDirection: tall ? 'column' : 'row', alignItems: 'center', justifyContent: 'flex-start', gap: tall ? '4px' : '10px', textAlign: tall ? 'center' : 'left' });
+        Object.assign(b, { background: hl ? ACC : (F(e.fill) || V('dock-bg', '#eae9e9')), color: hl ? '#111' : (K(e.ink) || INK), border: '2px solid ' + V('cell-line', '#201e1d'), padding: tall ? '4px' : '0 6px', display: 'flex', flexDirection: tall ? 'column' : 'row', alignItems: 'center', justifyContent: 'flex-start', gap: tall ? '4px' : '10px', textAlign: tall ? 'center' : 'left' });
         const fa = tall ? fitFs(it.a, TW - 8, TH * 0.2, 18) : Math.min(TH * 0.7, 14);
         it.sa = line(fa, 800);
         it.sb = tall ? { fontSize: Math.min(fa * 0.9, Math.max(7, Math.sqrt((TW - 8) * TH * 0.5 / Math.max(1, it.b.length)) * 0.95)), lineHeight: 1.15, fontWeight: wt || 500, overflow: 'hidden', wordBreak: 'break-word', opacity: .85 } : line(Math.min(TH * 0.6, 12), 500, { opacity: .85 });
@@ -143,12 +147,12 @@
       case 'cage': {
         const n = (e.kids || []).filter(k => k.type === 'drop').length;
         it.a = e.label || 'กรง'; it.b = (n ? n + ' ช่อง · ' : '') + 'คลิกเพื่อขยาย';
-        Object.assign(b, center, { flexDirection: 'column', gap: 2, padding: 2, background: hl ? ACC : (e.fill || 'repeating-linear-gradient(45deg, #fff3a8 0 6px, #ffffff 6px 12px)'), color: e.ink || INK, border: '3px solid ' + V('wall', '#201e1d') });
-        it.sa = line(fitFs(it.a, TW - 8, TH * 0.5, 26), 800); it.sb = line(fitFs(it.b, TW - 8, TH * 0.3, 12), 600, { opacity: 0.75 });
+        Object.assign(b, center, { flexDirection: 'column', gap: 2, padding: 2, background: hl ? ACC : (F(e.fill) || 'repeating-linear-gradient(45deg, ' + V('cage-a', '#fff3a8') + ' 0 6px, ' + V('cage-b', '#ffffff') + ' 6px 12px)'), color: K(e.ink) || INK, border: '3px solid ' + V('wall', '#201e1d') });
+        it.sa = line(fitFs(it.a, TW - 8, TH * 0.5, 26), 800, { background: V('map-bg', '#fff'), padding: '0 8px', border: '1px solid ' + V('wall', '#201e1d'), position: 'relative', zIndex: 60 }); it.sb = line(fitFs(it.b, TW - 8, TH * 0.3, 12), 600, { background: V('map-bg', '#fff'), padding: '0 6px', position: 'relative', zIndex: 60 });
         it.title = it.a + ' · ' + it.b; break;
       }
       case 'door':
-        Object.assign(b, center, { border: '2px dashed ' + V('zone-line', '#605d5d'), background: e.fill || 'transparent', color: e.ink || INK });
+        Object.assign(b, center, { border: '2px dashed ' + V('zone-line', '#605d5d'), background: F(e.fill) || 'transparent', color: K(e.ink) || INK });
         it.a = e.label || ''; it.sa = line(fitFs(it.a, TW - 6, TH, 14), 700); simple = true; break;
       case 'wall':
         Object.assign(b, center, { background: e.fill || V('wall', '#201e1d'), color: e.ink || '#fff' });
@@ -157,16 +161,16 @@
         const p = e.pattern || 'none';
         const bg = p === 'hatch' ? `repeating-linear-gradient(45deg, color-mix(in srgb, ${e.fill || ACC} 38%, transparent) 0 8px, transparent 8px 16px)`
           : p === 'walk' ? `repeating-linear-gradient(${H > W ? 0 : 90}deg, color-mix(in srgb, ${e.fill || '#7fc8a9'} 30%, transparent) 0 10px, transparent 10px 20px)`
-          : p === 'room' ? (e.fill || 'transparent') : (e.fill || V('zone-bg', 'color-mix(in srgb, #d7d3d3 45%, transparent)'));
+          : p === 'room' ? (F(e.fill) || 'transparent') : (F(e.fill) || V('zone-bg', 'color-mix(in srgb, #d7d3d3 45%, transparent)'));
         const bd = p === 'hatch' ? '2px solid ' + (e.fill || ACC) : p === 'walk' ? '2px dashed ' + (e.fill || '#7fc8a9') : p === 'room' ? '3px solid ' + V('wall', '#201e1d') : '2px solid ' + V('zone-line', '#605d5d');
-        Object.assign(b, { border: bd, background: bg, color: e.ink || INK, padding: '2px 5px', display: 'flex', alignItems: p === 'room' ? 'flex-start' : 'center', justifyContent: p === 'room' ? 'flex-start' : 'center', textAlign: 'center' });
+        Object.assign(b, { border: bd, background: bg, color: K(e.ink) || INK, padding: '2px 5px', display: 'flex', alignItems: p === 'room' ? 'flex-start' : 'center', justifyContent: p === 'room' ? 'flex-start' : 'center', textAlign: 'center' });
         if (hl) b.outline = '3px solid ' + SEL;
         it.a = e.label || ''; it.title = e.label || '';
         it.sa = line(p === 'room' ? Math.min(14, fitFs(it.a, TW - 10, 16, 14)) : fitFs(it.a, TW - 10, TH - 4, 28), 700, p === 'hatch' ? { background: V('map-bg', '#fff'), padding: '0 4px' } : {});
         simple = true; break;
       }
       case 'shape':
-        Object.assign(b, center, { border: `${e.thick || 2}px solid ${e.ink || INK}`, background: e.fill || 'transparent', color: e.ink || INK, borderRadius: e.shape === 'ellipse' ? '50%' : 0 });
+        Object.assign(b, center, { border: `${e.thick || 2}px solid ${K(e.ink) || INK}`, background: F(e.fill) || 'transparent', color: K(e.ink) || INK, borderRadius: e.shape === 'ellipse' ? '50%' : 0 });
         it.a = e.label || ''; it.sa = line(fitFs(it.a, TW * 0.8, TH * 0.8, 40), 700); simple = true; break;
       case 'barrow':
         Object.assign(b, center, { background: e.fill || ACC, color: e.ink || '#111', clipPath: e.double ? 'polygon(0 50%,20% 0,20% 27%,80% 27%,80% 0,100% 50%,80% 100%,80% 73%,20% 73%,20% 100%)' : 'polygon(0 27%,68% 27%,68% 0,100% 50%,68% 100%,68% 73%,0 73%)', padding: e.double ? '0 20%' : '0 32% 0 4%', writingMode: 'horizontal-tb' });
@@ -186,7 +190,7 @@
         Object.assign(b, { overflow: 'visible', background: 'transparent', writingMode: 'horizontal-tb' });
         it.sa = { position: 'absolute', left: 0, right: hd ? Math.max(10, t * 3) - 2 : 0, top: '50%', height: t, transform: 'translateY(-50%)', background: col };
         it.sb = { position: 'absolute', right: 0, top: '50%', width: Math.max(10, t * 3), height: Math.max(10, t * 3.2), transform: 'translateY(-50%)', clipPath: 'polygon(0 0,100% 50%,0 100%)', background: col, display: hd ? 'block' : 'none' };
-        it.a = e.label || ''; it.sc = { position: 'absolute', left: '50%', bottom: '50%', transform: 'translate(-50%,-4px)', fontSize: 11, fontWeight: wt || 700, color: e.ink || INK, whiteSpace: 'nowrap', background: V('map-bg', '#fff'), padding: '0 3px', display: it.a ? 'block' : 'none' };
+        it.a = e.label || ''; it.sc = { position: 'absolute', left: '50%', bottom: '50%', transform: 'translate(-50%,-4px)', fontSize: 11, fontWeight: wt || 700, color: K(e.ink) || INK, whiteSpace: 'nowrap', background: V('map-bg', '#fff'), padding: '0 3px', display: it.a ? 'block' : 'none' };
         break;
       }
       case 'curve': {
@@ -196,17 +200,18 @@
         it.cd = `M${ax} ${ay}Q${qx} ${qy} ${bx} ${by}`; it.cs = { fill: 'none', stroke: col, strokeWidth: t, strokeLinecap: 'round', pointerEvents: 'stroke' }; it.hs = { fill: col };
         it.hd = hm !== 'none' ? head(bx, by, qx, qy, hs) : ''; it.hd2 = hm === 'both' ? head(ax, ay, qx, qy, hs) : '';
         it.a = e.label || ''; const mx = 0.25 * ax + 0.5 * qx + 0.25 * bx, my = 0.25 * ay + 0.5 * qy + 0.25 * by;
-        it.sc = { position: 'absolute', left: mx, top: my, transform: 'translate(-50%,-130%)', fontSize: 11, fontWeight: wt || 700, color: e.ink || INK, whiteSpace: 'nowrap', background: V('map-bg', '#fff'), padding: '0 3px', display: it.a ? 'block' : 'none' };
+        it.sc = { position: 'absolute', left: mx, top: my, transform: 'translate(-50%,-130%)', fontSize: 11, fontWeight: wt || 700, color: K(e.ink) || INK, whiteSpace: 'nowrap', background: V('map-bg', '#fff'), padding: '0 3px', display: it.a ? 'block' : 'none' };
         break;
       }
       case 'text': {
         it.a = e.label || '';
-        Object.assign(b, { overflow: 'visible', display: 'flex', alignItems: 'center', justifyContent: e.align === 'left' ? 'flex-start' : 'center', background: e.fill || 'transparent', color: e.ink || INK });
+        Object.assign(b, { overflow: 'visible', display: 'flex', alignItems: 'center', justifyContent: e.align === 'left' ? 'flex-start' : 'center', background: F(e.fill) || 'transparent', color: K(e.ink) || INK });
         const fs = e.fit === false ? (+e.size || 12) : fitFs(it.a, TW - 4, TH, 400);
         it.sa = { fontSize: fs, lineHeight: 1, fontWeight: e.bold ? 800 : 500, whiteSpace: 'nowrap', letterSpacing: '0.01em' };
         simple = true; break;
       }
     }
+    if (hl && e.type !== 'cam') { b.boxShadow = '0 0 0 2px ' + ACC + ', 0 0 22px 4px ' + ACC; b.zIndex = Math.max(b.zIndex || 0, 55); }
     if (e.rot && e.type !== 'cam') { b.transform = `rotate(${e.rot}deg)`; b.transformOrigin = 'center'; }
     if (on && e.type !== 'cam') { b.outline = '2px solid ' + SEL; b.outlineOffset = '2px'; b.zIndex = 60; }
     it.box = b; it.isDrop = e.type === 'drop'; it.isCam = e.type === 'cam'; it.isConv = e.type === 'conveyor'; it.isDock = e.type === 'dock' || e.type === 'cage'; it.isLine = e.type === 'line'; it.isCurve = e.type === 'curve'; it.isSimple = simple;
@@ -256,5 +261,5 @@
     return out;
   }
 
-  window.BPL = { CW, CH, uid, colName, defaultLayout, load, save, onChange, img, compress, exportFile, importFile, covers, camsFor, seenBy, cone, view, sorted, primaryKey, fitFs, paper, zOf, DEFZ, bounds, place, cageCams, center, parseSheet, ARROW };
+  window.BPL = { isDark, CW, CH, uid, colName, defaultLayout, load, save, onChange, img, compress, exportFile, importFile, covers, camsFor, seenBy, cone, view, sorted, primaryKey, fitFs, paper, zOf, DEFZ, bounds, place, cageCams, center, parseSheet, ARROW };
 })();

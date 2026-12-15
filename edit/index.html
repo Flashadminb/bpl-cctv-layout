@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BPL CCTV · Layout Editor</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('bpl.theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
 <script src="../assets/bpl-store.js"></script>
 <script src="../assets/config.js"></script>
 <script src="../assets/bpl-cloud.js"></script>
@@ -21,6 +22,7 @@
 --color-accent-100:#2a2408;--color-accent-200:#3b330b;--color-accent-300:#5c4f0e;--color-accent-400:#ffe04d;--color-accent-500:#ffd000;--color-accent-600:#ffdc3d;--color-accent-700:#ffd000;--color-accent-800:#ffe680;--color-accent-900:#fff4c2;
 --shadow-sm:0 1px 2px rgba(0,0,0,.5);--shadow-md:0 4px 14px rgba(0,0,0,.5);--shadow-lg:0 16px 40px rgba(0,0,0,.65);
 --map-bg:#ffffff;--cell-bg:#ffffff;--cell-line:#1d1d1d;--cell-ink:#111111;--dock-bg:#f1f1ee;--zone-line:#7a7a7a;--zone-bg:rgba(0,0,0,.035);--wall:#1d1d1d;--pillar:#1d1d1d;--pillar-ink:#ffffff;--cam:#ffd000;--cam-ink:#111111;--cam-empty:#111111;--cam-empty-ink:#ffd000;--sel:#ff9f0a}
+:root[data-theme=dark]{--map-bg:#1c1f26;--cell-bg:#272b34;--cell-line:#4a5260;--cell-ink:#eeece6;--dock-bg:#30353f;--zone-line:#5f6777;--zone-bg:rgba(255,255,255,.035);--wall:#aab2bf;--pillar:#4b5361;--pillar-ink:#ffffff;--cam:#ffd000;--cam-ink:#111111;--cam-empty:#14161b;--cam-empty-ink:#ffd000;--conv:oklch(0.82 0.16 90);--conv-line:oklch(0.62 0.13 85);--cage-a:rgba(255,208,0,.22);--cage-b:rgba(255,208,0,.05);--sel:#ffd000}
 html,body{margin:0;height:100%;overflow:hidden;background:#0e0e0e;color:#f2f0e8;font-family:"Archivo","IBM Plex Sans Thai",system-ui,sans-serif}
 *{box-sizing:border-box}
 a{color:#ffd000} a:hover{color:#ffe680}
@@ -100,6 +102,7 @@ input[type=range]{accent-color:#ffd000;width:100%}
       <button onClick="{{ fit }}" title="พอดีงาน (Ctrl+0)" style="height:32px;border:0;border-left:1px solid #333;background:transparent;color:inherit;cursor:pointer;font-size:11px;font-weight:800;padding:0 10px;letter-spacing:.06em">FIT</button>
       <button onClick="{{ fitPaper }}" title="ดูทั้งแผ่น" style="height:32px;border:0;border-left:1px solid #333;background:transparent;color:inherit;cursor:pointer;font-size:11px;font-weight:800;padding:0 10px">ทั้งแผ่น</button>
     </div>
+    <button onClick="{{ toggleTheme }}" title="สลับพื้นหลังมืด / สว่าง" style="{{ themeBtn }}">{{ themeLabel }}</button>
     <button onClick="{{ toggleGrid }}" style="{{ gridBtn }}">กริด</button>
     <button onClick="{{ toggleSnap }}" title="ดูดติดกริดเวลาย้าย/ปรับขนาด (กด Alt ค้าง = สลับชั่วคราว)" style="{{ snapBtn }}">ดูดกริด</button>
     <button onClick="{{ toggleCones }}" style="{{ coneBtn }}">มุมกล้อง</button>
@@ -1124,10 +1127,11 @@ class Component extends DCLogic {
       if (s.showCones) cones = cams.filter(c => !s.focusZ || BPL.zOf(c) === s.focusZ).map(c => ({ d: BPL.cone(c), s: selSet.has(c.id) ? strong : soft }));
       else if (one && one.type === 'cam') cones = [{ d: BPL.cone(els.find(e => e.id === one.id) || one), s: strong }];
     }
-    const worldStyle = { position: 'absolute', left: 0, top: 0, width: cols * CW, height: rows * CH, transformOrigin: '0 0', transform: `translate(${s.pan.x}px,${s.pan.y}px) scale(${s.zoom})`, background: '#fff', boxShadow: '0 0 0 1px #000, 0 24px 70px rgba(0,0,0,.7)' };
+    const worldStyle = { position: 'absolute', left: 0, top: 0, width: cols * CW, height: rows * CH, transformOrigin: '0 0', transform: `translate(${s.pan.x}px,${s.pan.y}px) scale(${s.zoom})`, background: 'var(--map-bg, #fff)', boxShadow: '0 0 0 1px rgba(255,255,255,.08), 0 0 0 1px #000, 0 30px 90px rgba(0,0,0,.75)' };
+    if (BPL.isDark && BPL.isDark()) Object.assign(worldStyle, { backgroundImage: 'radial-gradient(rgba(255,255,255,.07) 1.2px, transparent 1.4px)', backgroundSize: CW + 'px ' + CH + 'px' });
     if (s.showGrid) Object.assign(worldStyle, { backgroundImage: `linear-gradient(to right, #ececec 1px, transparent 1px), linear-gradient(to bottom, #ececec 1px, transparent 1px)`, backgroundSize: `${CW}px ${CH}px` });
     const panning = s.tool === 'pan' || this.space;
-    const canvasStyle = { gridRow: 2, position: 'relative', overflow: 'hidden', background: '#0e0e0e', cursor: panning ? (s.drag && s.drag.kind === 'pan' ? 'grabbing' : 'grab') : s.tool === 'select' ? 'default' : 'crosshair', touchAction: 'none', userSelect: 'none' };
+    const canvasStyle = { gridRow: 2, position: 'relative', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 40%, #171a21 0%, #0c0e12 70%)', cursor: panning ? (s.drag && s.drag.kind === 'pan' ? 'grabbing' : 'grab') : s.tool === 'select' ? 'default' : 'crosshair', touchAction: 'none', userSelect: 'none' };
     const showRulers = !!(ready && s.showGrid && s.zoom > 0.28);
     const head = { position: 'absolute', fontSize: 10, fontWeight: 700, color: '#8a8a8a', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' };
     const colHeads = showRulers ? Array.from({ length: cols }, (_, i) => ({ t: i - ox >= 0 ? BPL.colName(i - ox) : '', s: { ...head, left: i * CW, top: -CH, width: CW, height: CH } })) : [];
@@ -1241,6 +1245,8 @@ class Component extends DCLogic {
       accViewTokenHint: s.acc.info && s.acc.info.viewToken ? 'token หน้างาน (ใส่เฉพาะเมื่อสร้าง token ใหม่บน GitHub)' : 'วาง token หน้างาน (Contents: Read-only) — จำเป็นในครั้งแรก',
       logout: () => { if (confirm('ออกจากระบบบนเครื่องนี้? (งานที่ยังไม่ได้บันทึกขึ้นออนไลน์จะยังเก็บอยู่ในเครื่องนี้)')) BPL.cloud.logout(); },
       zoomPct: Math.round(s.zoom * 100) + '%', zoomIn: () => this.zoomBy(1.25), zoomOut: () => this.zoomBy(0.8), fit: () => { this.userMoved = true; this.fit(); }, fitPaper: this.fitPaper,
+      toggleTheme: () => { const d = BPL.isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = d; try { localStorage.setItem('bpl.theme', d); } catch (e) {} this.forceUpdate(); },
+      themeBtn: toggle(false), themeLabel: ready && BPL.isDark() ? '☀ สว่าง' : '☾ มืด',
       toggleGrid: () => this.setState({ showGrid: !s.showGrid }), toggleCones: () => this.setState({ showCones: !s.showCones }), gridBtn: toggle(s.showGrid), coneBtn: toggle(s.showCones),
       groups, hasFly: !!s.fly, flyStyle, flyTitle: s.fly ? (GROUPS.find(g => g[0] === s.fly) || [])[1] : '', flyItems,
       canvasRef: this.canvasRef, canvasDown: this.canvasDown, canvasStyle, worldStyle, worldW: cols * CW, worldH: rows * CH,
