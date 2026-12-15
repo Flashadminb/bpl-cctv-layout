@@ -257,11 +257,12 @@ class Component extends DCLogic {
     return inside.length ? inside : BPL.camsFor(p, els);
   }
 
-  fit = () => {
-    if (!this.cv || this.cv.getBoundingClientRect().width < 200) return; const b = BPL.bounds(this.els()), r = this.cv.getBoundingClientRect();
+  fit = () => { const st = this.fitState(); if (st) this.setState(st); };
+  fitState() {
+    if (!this.cv || this.cv.getBoundingClientRect().width < 200) return null; const b = BPL.bounds(this.els()), r = this.cv.getBoundingClientRect();
     const z = Math.max(0.05, Math.min(2, Math.min((r.width - 48) / (b.w * BPL.CW), (r.height - 48) / (b.h * BPL.CH))));
-    this.setState({ zoom: z, pan: { x: (r.width - b.w * BPL.CW * z) / 2 - b.x * BPL.CW * z, y: 24 - b.y * BPL.CH * z } });
-  };
+    return { zoom: z, pan: { x: (r.width - b.w * BPL.CW * z) / 2 - b.x * BPL.CW * z, y: 24 - b.y * BPL.CH * z } };
+  }
   // animate the next pan/zoom change only (wheel and drag stay instant)
   glide(st) { clearTimeout(this._gt); this.setState({ ...st, anim: true }); this._gt = setTimeout(() => this.setState({ anim: false }), 420); }
   // click on empty floor: zoom in a little around the click point
@@ -270,6 +271,8 @@ class Component extends DCLogic {
     if (this.moved || !this.cv || !this.state.ready || this.state.cage) return;
     if (!(ev.target === this.cv || (ev.target.closest && ev.target.closest('[data-world]')))) return;
     const r = this.cv.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, { zoom, pan } = this.state, z = Math.min(3, zoom * 1.6);
+    // already fully zoomed in: the next click on empty floor goes back to the whole map
+    if (zoom >= 2.99) { const st = this.fitState(); if (st) { this.userMoved = false; this.glide(st); } return; }
     this.userMoved = true; this.glide({ zoom: z, pan: { x: mx - (mx - pan.x) * z / zoom, y: my - (my - pan.y) * z / zoom } });
   };
   // click on a drop / camera: bring it to the middle at a comfortable zoom (enough to see what is around it)
