@@ -120,6 +120,46 @@ input[type=range]{accent-color:#ffd000;width:100%}
       </div>
     </sc-if>
 
+    <sc-if value="{{ hasCage }}" hint-placeholder-val="{{ false }}">
+      <div onPointerDown="{{ stop }}" onClick="{{ closeCage }}" style="{{ cageWrap }}">
+        <div onClick="{{ stop }}" style="{{ cagePanel }}">
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:2px solid var(--color-text)">
+            <div style="flex:1;min-width:0">
+              <div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--color-accent-700)">กรง · ภาพขยาย</div>
+              <div style="font-size:22px;font-weight:800;line-height:1.15">{{ cageTitle }}</div>
+              <div style="font-size:12px;color:var(--color-neutral-700)">{{ cageSub }}</div>
+            </div>
+            <button class="btn btn-ghost btn-icon" onClick="{{ closeCage }}" title="ปิด (Esc)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+          </div>
+          <div style="flex:1;min-height:0;overflow:auto;padding:12px;background:#e9e7e2">
+            <div style="{{ cageStage }}"><div style="{{ cageWorld }}">
+              <sc-for list="{{ cageItems }}" as="it" hint-placeholder-count="0">
+          <div style="{{ it.box }}" onPointerEnter="{{ it.enter }}" onPointerLeave="{{ it.leave }}" onClick="{{ it.click }}">
+          <sc-if value="{{ it.isDrop }}" hint-placeholder-val="{{ false }}">
+          <div style="{{ it.sa }}">{{ it.a }}</div>
+          <sc-if value="{{ it.hasB }}" hint-placeholder-val="{{ false }}"><div style="{{ it.sb }}">{{ it.b }}</div></sc-if>
+          <sc-if value="{{ it.hasC }}" hint-placeholder-val="{{ false }}"><div style="{{ it.sc }}">{{ it.c }}</div></sc-if>
+          <sc-if value="{{ it.hasD }}" hint-placeholder-val="{{ false }}"><div style="{{ it.sd }}">{{ it.d }}</div></sc-if>
+          </sc-if>
+          <sc-if value="{{ it.isCam }}" hint-placeholder-val="{{ false }}"><div style="{{ it.m }}">{{ it.a }}</div></sc-if>
+          <sc-if value="{{ it.isConv }}" hint-placeholder-val="{{ false }}"><span style="{{ it.sb }}">{{ it.b }}</span><span style="{{ it.sa }}">{{ it.a }}</span></sc-if>
+          <sc-if value="{{ it.isDock }}" hint-placeholder-val="{{ false }}"><div style="{{ it.sa }}">{{ it.a }}</div><div style="{{ it.sb }}">{{ it.b }}</div></sc-if>
+          <sc-if value="{{ it.isLine }}" hint-placeholder-val="{{ false }}"><div style="{{ it.sa }}"></div><div style="{{ it.sb }}"></div><div style="{{ it.sc }}">{{ it.a }}</div></sc-if>
+          <sc-if value="{{ it.isCurve }}" hint-placeholder-val="{{ false }}"><svg width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible"><path d="{{ it.cd }}" style="{{ it.cs }}"></path><polygon points="{{ it.hd }}" style="{{ it.hs }}"></polygon><polygon points="{{ it.hd2 }}" style="{{ it.hs }}"></polygon></svg><div style="{{ it.sc }}">{{ it.a }}</div></sc-if>
+          <sc-if value="{{ it.isSimple }}" hint-placeholder-val="{{ false }}"><div style="{{ it.sa }}">{{ it.a }}</div></sc-if>
+          </div>
+          </sc-for>
+            </div></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;border-top:1px solid var(--color-neutral-300);font-size:12px">
+            <b>กล้องที่เห็นกรงนี้:</b>
+            <sc-for list="{{ cageCams }}" as="c" hint-placeholder-count="0"><button class="tag tag-outline" onClick="{{ c.onClick }}" style="cursor:pointer">{{ c.t }}</button></sc-for>
+            <span style="color:var(--color-neutral-700)">{{ cageNoCam }}</span>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
     <sc-if value="{{ hasOpen }}" hint-placeholder-val="{{ false }}">
       <aside onPointerDown="{{ stop }}" style="position:absolute;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--color-bg);border-left:2px solid var(--color-text);display:flex;flex-direction:column;z-index:20;box-shadow:var(--shadow-lg)">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px;border-bottom:2px solid var(--color-text)">
@@ -175,7 +215,7 @@ input[type=range]{accent-color:#ffd000;width:100%}
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
-  state = { ready: false, layout: null, imgs: {}, zoom: 0.5, pan: { x: 0, y: 0 }, hover: null, open: null, q: '', showCones: false, light: '', drag: null, online: true };
+  state = { cage: null, ready: false, layout: null, imgs: {}, zoom: 0.5, pan: { x: 0, y: 0 }, hover: null, open: null, q: '', showCones: false, light: '', drag: null, online: true };
 
   componentDidMount() {
     const go = async () => {
@@ -189,7 +229,7 @@ class Component extends DCLogic {
     };
     go();
     this._mv = e => this.onMove(e); this._up = () => { if (this.state.drag) this.setState({ drag: null }); };
-    this._kd = e => { if (e.key === 'Escape') this.setState({ open: null, light: '', q: '' }); };
+    this._kd = e => { if (e.key === 'Escape') this.setState(this.state.light ? { light: '' } : this.state.open ? { open: null } : { cage: null, q: '' }); };
     this._ff = () => this.forceUpdate(); window.addEventListener('bpl-fonts', this._ff); window.addEventListener('bpl-img', this._ff);
     window.addEventListener('pointermove', this._mv); window.addEventListener('pointerup', this._up); window.addEventListener('keydown', this._kd);
   }
@@ -199,6 +239,12 @@ class Component extends DCLogic {
     this.ro = new ResizeObserver(() => { const r = el.getBoundingClientRect(); if (!this.userMoved && this.state.ready && r.width > 200 && r.height > 150) this.fit(); }); this.ro.observe(el); el.addEventListener('wheel', e => { e.preventDefault(); const r = el.getBoundingClientRect(); this.zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false }); };
   els() { return this.state.layout ? this.state.layout.elements : []; }
   byId(id) { return this.els().find(e => e.id === id); }
+  // pieces folded inside a cage box: { k: piece, c: cage }
+  kids() { return this.els().filter(e => e.type === 'cage').flatMap(c => (c.kids || []).map(k => ({ k, c }))); }
+  findAny(id) { return this.byId(id) || (this.kids().find(x => x.k.id === id) || {}).k; }
+  parentOf(id) { const r = this.kids().find(x => x.k.id === id); return r ? r.c : null; }
+  // a folded piece uses its own camera list if set, otherwise the cameras that see the cage
+  camsOf(x, els) { const p = this.parentOf(x.id); return BPL.camsFor(p && !(x.cams && String(x.cams).trim()) ? p : x, els); }
 
   fit = () => {
     if (!this.cv || this.cv.getBoundingClientRect().width < 200) return; const b = BPL.bounds(this.els()), r = this.cv.getBoundingClientRect();
@@ -213,8 +259,9 @@ class Component extends DCLogic {
   }
   focus(el) {
     this.userMoved = true;
-    const r = this.cv.getBoundingClientRect(), z = Math.max(this.state.zoom, 1.1), [cx, cy] = BPL.center(el), off = r.width > 900 ? 220 : 0;
-    this.setState({ zoom: z, pan: { x: (r.width - off) / 2 - cx * z, y: r.height / 2 - cy * z }, open: el.id, hover: null });
+    const r = this.cv.getBoundingClientRect(), z = Math.max(this.state.zoom, 1.1), off = r.width > 900 ? 220 : 0;
+    const p = this.parentOf(el.id), at = p || el, [ax, ay] = BPL.center(at);
+    this.setState({ zoom: z, pan: { x: (r.width - off) / 2 - ax * z, y: r.height / 2 - ay * z }, open: el.type === 'cage' ? null : el.id, cage: p ? p.id : el.type === 'cage' ? el.id : null, hover: null });
   }
   canvasDown = ev => { if (ev.button !== 0 && ev.button !== 1) return; this.moved = false; this.setState({ drag: { c0: { x: ev.clientX, y: ev.clientY }, pan0: this.state.pan } }); };
   onMove(ev) {
@@ -225,32 +272,37 @@ class Component extends DCLogic {
   sortedCams() { return this.els().filter(e => e.type === 'cam').sort((a, b) => (parseInt(a.no, 10) || 0) - (parseInt(b.no, 10) || 0)); }
   matches(q) {
     q = q.trim().toLowerCase(); if (!q) return [];
-    return this.els().filter(e => e.type !== 'pillar' && [e.branch, e.fd, e.chute, e.code, e.no, e.name, e.label, e.hub].some(v => v && String(v).toLowerCase().includes(q)));
+    return [...this.els(), ...this.kids().map(x => x.k)].filter(e => e.type !== 'pillar' && [e.branch, e.fd, e.chute, e.code, e.no, e.name, e.label, e.hub].some(v => v && String(v).toLowerCase().includes(q)));
   }
 
   bgOf(src, extra) { return Object.assign({ width: '100%', aspectRatio: '16/9', background: `#000 url("${src}") center/contain no-repeat` }, extra || {}); }
   renderVals() {
     const s = this.state, ready = s.ready && window.BPL, CW = ready ? BPL.CW : 64, CH = ready ? BPL.CH : 22, els = this.els();
     const cols = (s.layout && s.layout.cols) || 92, rows = (s.layout && s.layout.rows) || 92;
-    const KIND = { drop: 'ช่องดร็อป', cam: 'กล้อง', conveyor: 'สายพาน', slide: 'สไลด์', dock: 'ประตู', door: 'ประตูทางเดิน', zone: 'พื้นที่', text: 'ข้อความ', pillar: 'เสา', pin: 'หมุด', wall: 'ผนัง', shape: 'รูปทรง', line: 'เส้น', barrow: 'ลูกศร', curve: 'ลูกศรโค้ง' };
+    const KIND = { cage: 'กรง', drop: 'ช่องดร็อป', cam: 'กล้อง', conveyor: 'สายพาน', slide: 'สไลด์', dock: 'ประตู', door: 'ประตูทางเดิน', zone: 'พื้นที่', text: 'ข้อความ', pillar: 'เสา', pin: 'หมุด', wall: 'ผนัง', shape: 'รูปทรง', line: 'เส้น', barrow: 'ลูกศร', curve: 'ลูกศรโค้ง' };
     const hits = this.matches(s.q), hitSet = new Set(hits.map(e => e.id));
-    const openEl = s.open ? this.byId(s.open) : null, hovEl = s.hover ? this.byId(s.hover.id) : null;
+    const openEl = s.open ? this.findAny(s.open) : null, hovEl = s.hover ? this.findAny(s.hover.id) : null;
     const hl = new Set(hitSet); if (openEl) hl.add(openEl.id); if (hovEl) hl.add(hovEl.id);
+    [...hl].forEach(id => { const p = this.parentOf(id); if (p) { hitSet.add(p.id); hl.add(p.id); } });
     const dim = s.q.trim() && hits.length ? new Set([...hitSet, ...(openEl ? [openEl.id] : [])]) : null;
-    let items = [], cones = [];
+    const cg = s.cage ? this.byId(s.cage) : null;
+    let items = [], cones = [], cageItems = [];
+    const mk = (e, inCage) => {
+      const it = BPL.view(e, { imgs: s.imgs, hl, dim: inCage ? null : dim, v2: true });
+      const interactive = !['pillar', 'text', 'wall', 'line', 'shape', 'barrow', 'curve'].includes(e.type);
+      it.box.cursor = interactive ? 'pointer' : 'inherit';
+      it.enter = interactive ? ev => { if (!s.drag) this.setState({ hover: { id: e.id, x: ev.clientX, y: ev.clientY } }); } : undefined;
+      it.leave = interactive ? () => { if (this.state.hover && this.state.hover.id === e.id) this.setState({ hover: null }); } : undefined;
+      it.click = !interactive ? undefined : e.type === 'cage' ? () => { if (!this.moved) this.setState({ cage: e.id, open: null, hover: null }); } : () => { if (inCage || !this.moved) this.setState({ open: e.id, hover: null }); };
+      return it;
+    };
     if (ready) {
-      items = BPL.sorted(els).map(e => {
-        const it = BPL.view(e, { imgs: s.imgs, hl, dim, v2: true });
-        const interactive = !['pillar', 'text', 'wall', 'line', 'shape', 'barrow', 'curve'].includes(e.type);
-        it.box.cursor = interactive ? 'pointer' : 'inherit';
-        it.enter = interactive ? ev => { if (!s.drag) this.setState({ hover: { id: e.id, x: ev.clientX, y: ev.clientY } }); } : undefined;
-        it.leave = interactive ? () => { if (this.state.hover && this.state.hover.id === e.id) this.setState({ hover: null }); } : undefined;
-        it.click = interactive ? () => { if (!this.moved) this.setState({ open: e.id, hover: null }); } : undefined;
-        return it;
-      });
+      items = BPL.sorted(els).map(e => mk(e, false));
+      if (cg) cageItems = BPL.sorted(cg.kids || []).map(e => mk(e, true));
       const strong = { fill: 'rgba(255,200,0,.32)', stroke: '#c99700', strokeWidth: 1.5 };
       const focusCams = new Set();
-      [hovEl, openEl].forEach(x => { if (!x) return; if (x.type === 'cam') focusCams.add(x.id); else if (x.type === 'drop' || x.type === 'dock' || x.type === 'conveyor' || x.type === 'zone') BPL.camsFor(x, els).forEach(c => focusCams.add(c.id)); });
+      [hovEl, openEl].forEach(x => { if (!x) return; if (x.type === 'cam') focusCams.add(x.id); else if (x.type === 'drop' || x.type === 'dock' || x.type === 'conveyor' || x.type === 'zone' || x.type === 'cage') this.camsOf(x, els).forEach(c => focusCams.add(c.id)); });
+      if (cg) BPL.camsFor(cg, els).forEach(c => focusCams.add(c.id));
       cones = els.filter(e => e.type === 'cam' && (s.showCones || focusCams.has(e.id))).map(c => ({ d: BPL.cone(c), s: focusCams.has(c.id) ? strong : { fill: 'rgba(255,200,0,.10)', stroke: 'rgba(190,140,0,.45)', strokeWidth: 1 } }));
     }
     const worldStyle = { position: 'absolute', left: 0, top: 0, width: cols * CW, height: rows * CH, transformOrigin: '0 0', transform: `translate(${s.pan.x}px,${s.pan.y}px) scale(${s.zoom})`, background: '#fff', boxShadow: '0 0 0 1px #000, 0 24px 70px rgba(0,0,0,.7)' };
@@ -270,7 +322,7 @@ class Component extends DCLogic {
         const im = imgOf(hovEl), seen = BPL.seenBy(hovEl, els).slice(0, 6).map(label);
         hv = { title: 'กล้อง ' + hovEl.no, kind: hovEl.name || 'CCTV', isCam: true, has: !!im, none: !im, bg: im ? this.bgOf(im.src) : {}, hasThumbs: false, thumbs: [], sub: seen.length ? 'เห็น: ' + seen.join(' · ') : 'คลิกเพื่อดูรายละเอียด' };
       } else {
-        const cs = BPL.camsFor(hovEl, els).slice(0, 4);
+        const cs = this.camsOf(hovEl, els).slice(0, 4);
         hv = { title: label(hovEl), kind: KIND[hovEl.type], isCam: false, hasThumbs: cs.length > 0, thumbs: cs.map(c => ({ no: c.no, has: !!imgOf(c), bg: imgOf(c) ? this.bgOf(imgOf(c).src, { height: '100%', backgroundSize: 'cover' }) : {} })), sub: [subOf(hovEl), cs.length ? 'กล้อง ' + cs.map(c => c.no).join(', ') : 'ไม่มีกล้องที่หันมาจุดนี้'].filter(Boolean).join(' — ') };
       }
     }
@@ -284,10 +336,25 @@ class Component extends DCLogic {
           prevNo: prev ? prev.no : '', nextNo: next ? next.no : '', prev: () => prev && this.focus(prev), next: () => next && this.focus(next),
           seen: BPL.seenBy(openEl, els).slice(0, 40).map(x => ({ t: label(x), onClick: () => this.focus(x) })), hasNote: !!openEl.note, note: openEl.note || '' };
       } else {
-        const cs = BPL.camsFor(openEl, els);
-        op = { kind: KIND[openEl.type], title: label(openEl), sub: subOf(openEl), isCam: false, isArea: true, camCount: cs.length, noCams: !cs.length,
+        const cs = this.camsOf(openEl, els), par = this.parentOf(openEl.id);
+        op = { kind: KIND[openEl.type], title: label(openEl), sub: [subOf(openEl), par ? 'อยู่ใน' + (par.label || 'กรง') : ''].filter(Boolean).join(' · '), isCam: false, isArea: true, camCount: cs.length, noCams: !cs.length,
           cams: cs.map(c => ({ no: c.no, name: c.name || '', has: !!imgOf(c), none: !imgOf(c), bg: imgOf(c) ? this.bgOf(imgOf(c).src) : {}, onClick: () => this.focus(c) })) };
       }
+    }
+
+    // cage pop-up: the folded pieces at full size, scaled to fit the screen
+    let cageStage = {}, cageWorld = {}, cagePanel = {}, cageWrap = {}, cageCams = [], cageSub = '';
+    if (cg && ready) {
+      const kb = BPL.bounds(cg.kids || []), W = Math.max(1, (kb.x + kb.w) * CW), H = Math.max(1, (kb.y + kb.h) * CH);
+      const side = openEl && window.innerWidth > 900 ? 440 : 0, availW = Math.min(1500, window.innerWidth - side - 40) - 26, availH = window.innerHeight - 280;
+      const sc = Math.max(0.3, Math.min(1.4, availW / W, availH / H));
+      cageWrap = { position: 'absolute', inset: 0, paddingRight: side, background: 'rgba(14,14,14,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 18 };
+      cagePanel = { width: 'min(1500px, calc(100% - 40px))', maxHeight: 'calc(100% - 32px)', display: 'flex', flexDirection: 'column', background: 'var(--color-bg)', border: '2px solid var(--color-text)', boxShadow: 'var(--shadow-lg)' };
+      cageStage = { position: 'relative', width: W * sc, height: H * sc, margin: '0 auto', background: '#fff', boxShadow: '0 0 0 1px #000' };
+      cageWorld = { position: 'absolute', left: 0, top: 0, width: W, height: H, transform: 'scale(' + sc + ')', transformOrigin: '0 0' };
+      const cc = BPL.camsFor(cg, els);
+      cageCams = cc.map(c => ({ t: c.no, onClick: () => this.focus(c) }));
+      cageSub = (cg.kids || []).filter(k => k.type === 'drop').length + ' ช่องดร็อป · คลิกช่องเพื่อดูกล้อง · ในแผนผังจริงกรงนี้อยู่ในกรอบลายเหลือง';
     }
 
     const results = hits.slice(0, 30).map(e => ({ kind: KIND[e.type], main: label(e), sub: subOf(e), onClick: () => { this.focus(e); this.setState({ q: '' }); } }));
@@ -306,6 +373,8 @@ class Component extends DCLogic {
       stop: ev => ev.stopPropagation(),
       logout: () => { if (confirm('ออกจากระบบบนเครื่องนี้?')) BPL.cloud.logout(); },
       hasHover: !!(hovEl && ready && !s.drag), hv, hoverStyle,
+      hasCage: !!(cg && ready), cageTitle: cg ? (cg.label || 'กรง') : '', cageSub, cageWrap, cagePanel, cageStage, cageWorld, cageItems, cageCams, cageNoCam: cg && !cageCams.length ? 'ยังไม่มี' : '',
+      closeCage: () => this.setState({ cage: null, open: null }),
       hasOpen: !!(openEl && ready), op, closeOpen: () => this.setState({ open: null }),
       hasLight: !!s.light, lightBg: s.light ? { width: '100%', height: '100%', background: `url("${s.light}") center/contain no-repeat` } : {}, closeLight: () => this.setState({ light: '' })
     };

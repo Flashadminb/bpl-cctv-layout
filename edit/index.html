@@ -550,7 +550,7 @@ input[type=range]{accent-color:#ffd000;width:100%}
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 // element types whose covering cameras can be listed and edited
-const LINKABLE = ['drop', 'dock', 'conveyor', 'slide', 'door', 'zone', 'pin'];
+const LINKABLE = ['drop', 'dock', 'conveyor', 'slide', 'door', 'zone', 'pin', 'cage'];
 const TOOLS = {
   select: { g: 'sel', name: 'เลือก / ย้าย', key: 'V', icon: 'i-pointer' },
   pan: { g: 'sel', name: 'มือเลื่อนแผ่นงาน', key: 'H', icon: 'i-hand' },
@@ -582,8 +582,8 @@ const TOOLS = {
 };
 const GROUPS = [['sel', 'เลือก'], ['marq', 'ครอบย้าย'], ['drop', 'ดร็อป'], ['cam', 'กล้อง'], ['flow', 'สายพาน'], ['struct', 'โครงสร้าง'], ['area', 'พื้นที่'], ['note', 'วาด/ป้าย']];
 const MODEL = { bullet: { fov: 70, range: 120, t: 'กระบอก' }, dome: { fov: 110, range: 100, t: 'โดม' }, ptz: { fov: 60, range: 240, t: 'PTZ' }, fisheye: { fov: 360, range: 110, t: '360°' } };
-const KIND = { barrow: 'ลูกศรตัวใหญ่', curve: 'ลูกศรโค้ง', drop: 'ช่องดร็อปสาขา', cam: 'กล้อง CCTV', conveyor: 'สายพาน', slide: 'สไลด์', dock: 'ประตูรถ / ช่องจอด', door: 'ประตูทางเดิน', wall: 'ผนัง', zone: 'พื้นที่ / โซน', pillar: 'เสา', text: 'ข้อความ', pin: 'หมุด', shape: 'รูปทรง', line: 'เส้น / ลูกศร' };
-const TICON = { barrow: 'i-barrow', curve: 'i-curve', drop: 'i-drop', cam: 'i-cam', conveyor: 'i-conv', slide: 'i-slide', dock: 'i-dock', door: 'i-door', wall: 'i-wall', zone: 'i-zone', pillar: 'i-pillar', text: 'i-text', pin: 'i-pin', shape: 'i-rect', line: 'i-arrow' };
+const KIND = { cage: 'กรงย่อ (หน้าวิวคลิกขยายได้)', barrow: 'ลูกศรตัวใหญ่', curve: 'ลูกศรโค้ง', drop: 'ช่องดร็อปสาขา', cam: 'กล้อง CCTV', conveyor: 'สายพาน', slide: 'สไลด์', dock: 'ประตูรถ / ช่องจอด', door: 'ประตูทางเดิน', wall: 'ผนัง', zone: 'พื้นที่ / โซน', pillar: 'เสา', text: 'ข้อความ', pin: 'หมุด', shape: 'รูปทรง', line: 'เส้น / ลูกศร' };
+const TICON = { cage: 'i-marq', barrow: 'i-barrow', curve: 'i-curve', drop: 'i-drop', cam: 'i-cam', conveyor: 'i-conv', slide: 'i-slide', dock: 'i-dock', door: 'i-door', wall: 'i-wall', zone: 'i-zone', pillar: 'i-pillar', text: 'i-text', pin: 'i-pin', shape: 'i-rect', line: 'i-arrow' };
 
 class Component extends DCLogic {
   state = { ready: false, layout: null, imgs: {}, sel: [], tool: 'select', last: { sel: 'select', marq: 'marq', drop: 'drop', cam: 'cam', flow: 'conveyor', struct: 'wall', area: 'zone', note: 'text' }, fly: null, focusZ: 0, snap: true, zoom: 0.4, pan: { x: 40, y: 40 }, showGrid: true, showCones: true, tab: 'props', cur: null, drag: null, camFilter: 'all', camQ: '', layQ: '', layType: 'all', imp: { text: '', ox: '', oy: '', mode: 'append' }, arr: { n: 5, dx: 1, dy: 0 }, saved: true, savedAt: null, toast: '', xls: { has: false, name: '', sheets: [], i: -1, summary: '', msg: '' }, linkAdd: '', sheet: 'main', sheets: null, sheetBusy: false, dirty: false, pubBusy: false, pubMsg: '', acc: { open: false, viewId: '', viewPw: '', viewToken: '', editId: '', editPw: '', msg: '', busy: false, info: null } };
@@ -972,6 +972,25 @@ class Component extends DCLogic {
     if (best) { this.setState({ sel: [best.id], tab: 'props' }); this.setImg(best.no, files[0]); } else this.bulk(files);
   }
 
+  // fold the selected pieces into one small "cage" box; the full-size pieces are kept inside it
+  fold = () => {
+    const pick = this.els().filter(e => this.state.sel.includes(e.id) && e.type !== 'cam' && e.type !== 'cage');
+    if (pick.length < 2) { this.say('เลือกอย่างน้อย 2 ชิ้นก่อน (กล้องจะไม่ถูกย่อ ยังอยู่บนผังเหมือนเดิม)'); return; }
+    const b = BPL.bounds(pick), prev = pick[0].cg && pick.every(x => x.cg && x.cg.id === pick[0].cg.id) ? pick[0].cg : null;
+    const label = prev ? prev.label || 'กรง' : 'กรง';
+    const kids = pick.map(({ cg, ...k }) => ({ ...k, x: k.x - b.x, y: k.y - b.y }));
+    const cage = { id: prev ? prev.id : BPL.uid(), type: 'cage', label: label.trim() || 'กรง', x: prev ? prev.x : b.x, y: prev ? prev.y : b.y, w: prev ? prev.w : b.w, h: prev ? prev.h : b.h, cams: prev ? prev.cams || '' : '', note: '', kids };
+    const ids = new Set(pick.map(e => e.id));
+    this.setEls([...this.els().filter(e => !ids.has(e.id)), cage]); this.setState({ sel: [cage.id], tab: 'props' });
+    this.say(prev ? 'ย่อกลับเป็นกรงแล้ว (ขนาดและตำแหน่งเดิม)' : 'ย่อเป็นกรงแล้ว · พิมพ์ชื่อกรงด้านขวา แล้วลากมุมกรอบให้เท่าขนาดจริง');
+  };
+  unfold = id => {
+    const c = this.byId(id); if (!c || c.type !== 'cage') return;
+    const cg = { id: c.id, label: c.label, x: c.x, y: c.y, w: c.w, h: c.h, cams: c.cams || '' };
+    const kids = (c.kids || []).map(k => ({ ...k, x: c.x + k.x, y: c.y + k.y, cg }));
+    this.setEls([...this.els().filter(e => e.id !== id), ...kids]); this.setState({ sel: kids.map(k => k.id) });
+    this.say('แตกกรงออกมาแล้ว ' + kids.length + ' ชิ้น · แก้เสร็จให้กด "ย่อเป็นกรง" อีกครั้ง จะกลับไปขนาดเดิม');
+  };
   del = () => { const s = this.state.sel; if (!s.length) return; this.setEls(this.els().filter(e => !s.includes(e.id))); this.setState({ sel: [] }); };
   dup = () => {
     const s = this.state.sel; if (!s.length) return; const taken = [], pins = [];
@@ -1157,6 +1176,7 @@ class Component extends DCLogic {
       if (e.type === 'zone') { typeOptsTitle = 'ชนิดพื้นที่'; typeOpts = opt([['none', 'โซน'], ['room', 'ห้อง'], ['hatch', 'ห้ามเข้า'], ['walk', 'ทางเดิน']], 'pattern', e.pattern || 'none'); }
       if (e.type === 'shape') { typeOptsTitle = 'รูปทรง'; typeOpts = opt([['rect', 'สี่เหลี่ยม'], ['ellipse', 'วงรี']], 'shape', e.shape); hasThick = true; }
       if (e.type === 'curve') { typeOptsTitle = 'หัวลูกศร'; typeOpts = opt([['none', 'ไม่มี'], ['end', 'ปลายเดียว'], ['both', 'สองหัว']], 'head', e.head || 'end'); hasThick = true; }
+      if (e.type === 'cage') { typeOptsTitle = 'กรงย่อ · ข้างในมี ' + (e.kids || []).length + ' ชิ้น'; typeOpts = [{ t: 'แตกออกมาแก้ไข', s: segBtn(false), onClick: () => this.unfold(e.id) }]; }
       if (e.type === 'barrow') { typeOptsTitle = 'แบบลูกศร'; typeOpts = opt([[false, 'หัวเดียว →'], [true, 'สองหัว ↔']], 'double', !!e.double); }
       if (e.type === 'line') { typeOptsTitle = 'ปลายเส้น'; typeOpts = opt([[false, 'เส้นเปล่า'], [true, 'ลูกศร']], 'head', !!e.head); hasThick = true; }
       if (e.type === 'pillar' || e.type === 'wall') { const vert = e.h > e.w, L = e.w === e.h ? 2 : Math.max(e.w, e.h), S = e.w === e.h ? 0.5 : Math.min(e.w, e.h); typeOptsTitle = 'แนว'; typeOpts = [['v', 'แนวตั้ง', vert, { w: S, h: L }], ['h', 'แนวนอน', e.w > e.h, { w: L, h: S }]].map(([v, t, on, p]) => ({ t, s: segBtn(on), onClick: () => this.update(e.id, p) })); }
@@ -1245,7 +1265,7 @@ class Component extends DCLogic {
       hasXf, xfFrame, xfHandles, toggleSnap: () => this.setState({ snap: !s.snap }), snapBtn: toggle(s.snap),
       hasCurveH, curveHandles, curveGuide, stop: ev => ev.stopPropagation(),
       levelBar: [0, 1, 2, 3, 4, 5].map(z => { const n = z ? els.filter(e => BPL.zOf(e) === z).length : els.length, on = s.focusZ === z; return { t: z ? String(z) : 'ทั้งหมด', title: (z ? 'ดูเฉพาะระดับ ' + z : 'แสดงทุกระดับ') + ' · ' + n + ' ชิ้น', onClick: () => this.setState({ focusZ: z }), s: { height: 32, minWidth: z ? 30 : 58, padding: '0 8px', border: 0, borderRight: '1px solid #333', background: on ? '#ffd000' : 'transparent', color: on ? '#111' : (n ? '#f2f0e8' : '#555'), fontWeight: 800, fontSize: 12, cursor: 'pointer' } }; }),
-      manyActs: [['ชิดซ้าย', () => this.align('left')], ['ชิดบน', () => this.align('top')], ['กระจายแนวนอน', () => this.align('h')], ['กระจายแนวตั้ง', () => this.align('v')], ['ทำสำเนา', this.dup], ['ลบทั้งหมด', this.del]].map(([t, onClick]) => ({ t, onClick })),
+      manyActs: [['ย่อเป็นกรง', this.fold], ['ชิดซ้าย', () => this.align('left')], ['ชิดบน', () => this.align('top')], ['กระจายแนวนอน', () => this.align('h')], ['กระจายแนวตั้ง', () => this.align('v')], ['ทำสำเนา', this.dup], ['ลบทั้งหมด', this.del]].map(([t, onClick]) => ({ t, onClick })),
       arrFields: [['จำนวนชุด', 'n'], ['เลื่อน X', 'dx'], ['เลื่อน Y', 'dy']].map(([label, k]) => ({ label, value: s.arr[k], onChange: ev => this.setState({ arr: { ...s.arr, [k]: parseFloat(ev.target.value) || 0 } }) })),
       arrN: s.arr.n, runArray: this.runArray,
       layQ: s.layQ, onLayQ: ev => this.setState({ layQ: ev.target.value }), layList, layInfo,

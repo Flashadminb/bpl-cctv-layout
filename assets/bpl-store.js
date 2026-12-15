@@ -68,7 +68,7 @@
     if (!r.length) r = els.filter(c => c.type === 'cam' && dist(c) < 220).sort((a, b) => dist(a) - dist(b)).slice(0, 3);
     return r.sort((a, b) => dist(a) - dist(b));
   }
-  const seenBy = (cam, els) => els.filter(e => ['drop', 'dock', 'conveyor', 'slide', 'door', 'zone'].includes(e.type) && (e.type !== 'zone' || e.pattern === 'room') && probe(e).some(p => covers(cam, p[0], p[1])));
+  const seenBy = (cam, els) => els.filter(e => ['drop', 'dock', 'conveyor', 'slide', 'door', 'zone', 'cage'].includes(e.type) && (e.type !== 'zone' || e.pattern === 'room') && probe(e).some(p => covers(cam, p[0], p[1])));
   function cone(c) {
     const [cx, cy] = center(c), r = c.range || 100;
     if ((c.fov || 60) >= 359) return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
@@ -78,8 +78,8 @@
 
   // ---------- render ----------
   const YEL = 'oklch(0.89 0.15 96)', YEL_D = 'oklch(0.66 0.13 88)';
-  const ORDER = { zone: 0, shape: 1, wall: 2, door: 2, dock: 2, slide: 3, conveyor: 3, drop: 4, barrow: 5, line: 5, curve: 5, text: 6, pillar: 6, pin: 7, cam: 8 };
-  const DEFZ = { zone: 1, shape: 1, wall: 2, door: 2, dock: 2, pillar: 2, slide: 3, conveyor: 3, drop: 3, barrow: 4, line: 4, curve: 4, text: 4, pin: 5, cam: 5 };
+  const ORDER = { cage: 2, zone: 0, shape: 1, wall: 2, door: 2, dock: 2, slide: 3, conveyor: 3, drop: 4, barrow: 5, line: 5, curve: 5, text: 6, pillar: 6, pin: 7, cam: 8 };
+  const DEFZ = { cage: 2, zone: 1, shape: 1, wall: 2, door: 2, dock: 2, pillar: 2, slide: 3, conveyor: 3, drop: 3, barrow: 4, line: 4, curve: 4, text: 4, pin: 5, cam: 5 };
   const zOf = e => +e.z || DEFZ[e.type] || 3;
   const ARROW = { r: '→', l: '←', u: '↑', d: '↓' };
   const V = (n, d) => `var(--${n}, ${d})`;
@@ -139,6 +139,13 @@
         it.sb = tall ? { fontSize: Math.min(fa * 0.9, Math.max(7, Math.sqrt((TW - 8) * TH * 0.5 / Math.max(1, it.b.length)) * 0.95)), lineHeight: 1.15, fontWeight: wt || 500, overflow: 'hidden', wordBreak: 'break-word', opacity: .85 } : line(Math.min(TH * 0.6, 12), 500, { opacity: .85 });
         it.title = [e.label, e.hub].filter(Boolean).join(' · ');
         break;
+      }
+      case 'cage': {
+        const n = (e.kids || []).filter(k => k.type === 'drop').length;
+        it.a = e.label || 'กรง'; it.b = (n ? n + ' ช่อง · ' : '') + 'คลิกเพื่อขยาย';
+        Object.assign(b, center, { flexDirection: 'column', gap: 2, padding: 2, background: hl ? ACC : (e.fill || 'repeating-linear-gradient(45deg, #fff3a8 0 6px, #ffffff 6px 12px)'), color: e.ink || INK, border: '3px solid ' + V('wall', '#201e1d') });
+        it.sa = line(fitFs(it.a, TW - 8, TH * 0.5, 26), 800); it.sb = line(fitFs(it.b, TW - 8, TH * 0.3, 12), 600, { opacity: 0.75 });
+        it.title = it.a + ' · ' + it.b; break;
       }
       case 'door':
         Object.assign(b, center, { border: '2px dashed ' + V('zone-line', '#605d5d'), background: e.fill || 'transparent', color: e.ink || INK });
@@ -202,7 +209,7 @@
     }
     if (e.rot && e.type !== 'cam') { b.transform = `rotate(${e.rot}deg)`; b.transformOrigin = 'center'; }
     if (on && e.type !== 'cam') { b.outline = '2px solid ' + SEL; b.outlineOffset = '2px'; b.zIndex = 60; }
-    it.box = b; it.isDrop = e.type === 'drop'; it.isCam = e.type === 'cam'; it.isConv = e.type === 'conveyor'; it.isDock = e.type === 'dock'; it.isLine = e.type === 'line'; it.isCurve = e.type === 'curve'; it.isSimple = simple;
+    it.box = b; it.isDrop = e.type === 'drop'; it.isCam = e.type === 'cam'; it.isConv = e.type === 'conveyor'; it.isDock = e.type === 'dock' || e.type === 'cage'; it.isLine = e.type === 'line'; it.isCurve = e.type === 'curve'; it.isSimple = simple;
     it.isZone = false; it.isPillar = false; it.isText = false;
     if (!o.v2) { it.isZone = simple; it.isSimple = false; }
     it.hasD = !!it.d; it.hasB = !!it.b; it.hasC = !!it.c;
