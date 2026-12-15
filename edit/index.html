@@ -37,6 +37,7 @@ input[type=range]{accent-color:#ffd000;width:100%}
 <svg width="0" height="0" style="position:absolute">
   <defs>
     <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"></path></symbol>
+    <symbol id="i-marq" viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4" stroke-dasharray="0"></path><path d="M10 3h4M21 10v4M10 21h4M3 10v4" opacity=".5"></path><path d="M12 8v8M8 12h8M12 8l-1.5 1.5M12 8l1.5 1.5M12 16l-1.5-1.5M12 16l1.5-1.5M8 12l1.5-1.5M8 12l1.5 1.5M16 12l-1.5-1.5M16 12l-1.5 1.5"></path></symbol>
     <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0"></path><path d="M14 10V4a2 2 0 0 0-4 0v2"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></symbol>
     <symbol id="i-drop" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18"></rect><path d="M7 9h10"></path></symbol>
     <symbol id="i-droprow" viewBox="0 0 24 24"><rect x="2" y="4" width="6" height="16"></rect><rect x="9" y="4" width="6" height="16"></rect><rect x="16" y="4" width="6" height="16"></rect></symbol>
@@ -184,6 +185,7 @@ input[type=range]{accent-color:#ffd000;width:100%}
             <div style="display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:12px;line-height:1.45;align-items:start;border-top:1px solid #2a2a2a;padding-top:14px">
               <b style="white-space:nowrap;color:#ffd000">ดับเบิลคลิก</b><span>แก้ชื่อทันที</span>
               <b style="white-space:nowrap;color:#ffd000">Shift + คลิก</b><span>เลือกหลายชิ้น</span>
+              <b style="white-space:nowrap;color:#ffd000">ครอบย้าย (G)</b><span>ลากกรอบครอบหลายชิ้น แล้วลากย้ายทั้งชุด</span>
               <b style="white-space:nowrap;color:#ffd000">Space + ลาก</b><span>เลื่อนแผ่นงาน · ล้อเมาส์ = ซูม</span>
               <b style="white-space:nowrap;color:#ffd000">ลูกศร</b><span>ขยับ 1 ช่อง (Shift = 5)</span>
               <b style="white-space:nowrap;color:#ffd000">Ctrl+Z / Shift+Z</b><span>ย้อนกลับ / เดินหน้า</span>
@@ -552,6 +554,7 @@ const LINKABLE = ['drop', 'dock', 'conveyor', 'slide', 'door', 'zone', 'pin'];
 const TOOLS = {
   select: { g: 'sel', name: 'เลือก / ย้าย', key: 'V', icon: 'i-pointer' },
   pan: { g: 'sel', name: 'มือเลื่อนแผ่นงาน', key: 'H', icon: 'i-hand' },
+  marq: { g: 'marq', name: 'ครอบเลือกแล้วย้ายทั้งชุด', key: 'G', icon: 'i-marq', hint: 'ลากกรอบครอบของที่ต้องการ (เฉพาะที่อยู่ในกรอบทั้งชิ้น) · แล้วลากชิ้นที่เลือกเพื่อย้ายทั้งชุด หรือกดลูกศร · Shift = ครอบเพิ่ม' },
   drop: { g: 'drop', name: 'ช่องดร็อปเดี่ยว', key: 'D', icon: 'i-drop', mode: 'rect', def: [1, 4], hint: 'ลากเพื่อวาดช่องดร็อป' },
   droprow: { g: 'drop', name: 'แถวช่องดร็อป', key: 'R', icon: 'i-droprow', mode: 'rect', def: [8, 4], hint: 'ลากยาวแนวนอน = สร้างช่องดร็อปเรียงกันทีละช่อง' },
   cam: { g: 'cam', name: 'กล้องกระบอก (Bullet)', key: 'C', icon: 'i-cam', mode: 'point' },
@@ -577,13 +580,13 @@ const TOOLS = {
   ellipse: { g: 'note', name: 'วงรี / วงกลม', icon: 'i-ellipse', mode: 'rect', def: [3, 2] },
   line: { g: 'note', name: 'เส้นตรง', icon: 'i-line', mode: 'line', hint: 'ลากจากจุดเริ่มไปจุดปลาย' }
 };
-const GROUPS = [['sel', 'เลือก'], ['drop', 'ดร็อป'], ['cam', 'กล้อง'], ['flow', 'สายพาน'], ['struct', 'โครงสร้าง'], ['area', 'พื้นที่'], ['note', 'วาด/ป้าย']];
+const GROUPS = [['sel', 'เลือก'], ['marq', 'ครอบย้าย'], ['drop', 'ดร็อป'], ['cam', 'กล้อง'], ['flow', 'สายพาน'], ['struct', 'โครงสร้าง'], ['area', 'พื้นที่'], ['note', 'วาด/ป้าย']];
 const MODEL = { bullet: { fov: 70, range: 120, t: 'กระบอก' }, dome: { fov: 110, range: 100, t: 'โดม' }, ptz: { fov: 60, range: 240, t: 'PTZ' }, fisheye: { fov: 360, range: 110, t: '360°' } };
 const KIND = { barrow: 'ลูกศรตัวใหญ่', curve: 'ลูกศรโค้ง', drop: 'ช่องดร็อปสาขา', cam: 'กล้อง CCTV', conveyor: 'สายพาน', slide: 'สไลด์', dock: 'ประตูรถ / ช่องจอด', door: 'ประตูทางเดิน', wall: 'ผนัง', zone: 'พื้นที่ / โซน', pillar: 'เสา', text: 'ข้อความ', pin: 'หมุด', shape: 'รูปทรง', line: 'เส้น / ลูกศร' };
 const TICON = { barrow: 'i-barrow', curve: 'i-curve', drop: 'i-drop', cam: 'i-cam', conveyor: 'i-conv', slide: 'i-slide', dock: 'i-dock', door: 'i-door', wall: 'i-wall', zone: 'i-zone', pillar: 'i-pillar', text: 'i-text', pin: 'i-pin', shape: 'i-rect', line: 'i-arrow' };
 
 class Component extends DCLogic {
-  state = { ready: false, layout: null, imgs: {}, sel: [], tool: 'select', last: { sel: 'select', drop: 'drop', cam: 'cam', flow: 'conveyor', struct: 'wall', area: 'zone', note: 'text' }, fly: null, focusZ: 0, snap: true, zoom: 0.4, pan: { x: 40, y: 40 }, showGrid: true, showCones: true, tab: 'props', cur: null, drag: null, camFilter: 'all', camQ: '', layQ: '', layType: 'all', imp: { text: '', ox: '', oy: '', mode: 'append' }, arr: { n: 5, dx: 1, dy: 0 }, saved: true, savedAt: null, toast: '', xls: { has: false, name: '', sheets: [], i: -1, summary: '', msg: '' }, linkAdd: '', sheet: 'main', sheets: null, sheetBusy: false, dirty: false, pubBusy: false, pubMsg: '', acc: { open: false, viewId: '', viewPw: '', viewToken: '', editId: '', editPw: '', msg: '', busy: false, info: null } };
+  state = { ready: false, layout: null, imgs: {}, sel: [], tool: 'select', last: { sel: 'select', marq: 'marq', drop: 'drop', cam: 'cam', flow: 'conveyor', struct: 'wall', area: 'zone', note: 'text' }, fly: null, focusZ: 0, snap: true, zoom: 0.4, pan: { x: 40, y: 40 }, showGrid: true, showCones: true, tab: 'props', cur: null, drag: null, camFilter: 'all', camQ: '', layQ: '', layType: 'all', imp: { text: '', ox: '', oy: '', mode: 'append' }, arr: { n: 5, dx: 1, dy: 0 }, saved: true, savedAt: null, toast: '', xls: { has: false, name: '', sheets: [], i: -1, summary: '', msg: '' }, linkAdd: '', sheet: 'main', sheets: null, sheetBusy: false, dirty: false, pubBusy: false, pubMsg: '', acc: { open: false, viewId: '', viewPw: '', viewToken: '', editId: '', editPw: '', msg: '', busy: false, info: null } };
   hist = []; fut = [];
 
   componentDidMount() {
@@ -759,6 +762,10 @@ class Component extends DCLogic {
 
   elDown(ev, id) {
     if (this.state.fly) this.setState({ fly: null });
+    if (this.state.tool === 'marq' && !this.space && ev.button === 0 && !ev.shiftKey && this.state.sel.includes(id)) {
+      ev.stopPropagation(); const orig = {}; this.els().forEach(e => { if (this.state.sel.includes(e.id)) orig[e.id] = { x: e.x, y: e.y }; });
+      this.setState({ drag: { kind: 'move', p0: this.world(ev), orig, moved: false } }); return;
+    }
     if (this.state.tool !== 'select' || this.space || ev.button !== 0) return;
     ev.stopPropagation();
     let sel = this.state.sel;
@@ -773,6 +780,7 @@ class Component extends DCLogic {
     const t = this.state.tool, spec = TOOLS[t], p = this.world(ev);
     if (ev.button === 1 || this.space || t === 'pan') { ev.preventDefault(); this.userMoved = true; this.setState({ drag: { kind: 'pan', c0: { x: ev.clientX, y: ev.clientY }, pan0: this.state.pan } }); return; }
     if (ev.button !== 0) return;
+    if (t === 'marq') { const base = ev.shiftKey ? this.state.sel : []; this.setState({ sel: base, drag: { kind: 'marq', p0: p, p1: p, base, full: true } }); return; }
     if (t === 'select') { const base = ev.shiftKey ? this.state.sel : []; this.setState({ sel: base, drag: { kind: 'marq', p0: p, p1: p, base } }); return; }
     if (spec.mode === 'point') {
       const isCam = spec.g === 'cam', x = isCam || t === 'pin' ? Math.round(p.x * 2) / 2 - 0.5 : Math.floor(p.x), y = isCam || t === 'pin' ? Math.round(p.y * 2) / 2 - 0.5 : Math.floor(p.y);
@@ -901,8 +909,11 @@ class Component extends DCLogic {
     if (d.kind === 'marq') {
       const x0 = Math.min(d.p0.x, d.p1.x), x1 = Math.max(d.p0.x, d.p1.x), y0 = Math.min(d.p0.y, d.p1.y), y1 = Math.max(d.p0.y, d.p1.y);
       if (x1 - x0 < 0.1 && y1 - y0 < 0.1) { this.setState({ drag: null }); return; }
-      const hit = this.els().filter(e => e.x < x1 && e.x + e.w > x0 && e.y < y1 && e.y + e.h > y0).map(e => e.id);
-      this.setState({ sel: [...new Set([...d.base, ...hit])], drag: null }); return;
+      const E = 0.001, hit = this.els().filter(e => d.full ? (e.x >= x0 - E && e.x + e.w <= x1 + E && e.y >= y0 - E && e.y + e.h <= y1 + E) : (e.x < x1 && e.x + e.w > x0 && e.y < y1 && e.y + e.h > y0)).map(e => e.id);
+      const sel = [...new Set([...d.base, ...hit])];
+      this.setState({ sel, drag: null, tab: sel.length ? 'props' : this.state.tab });
+      if (d.full) this.say(sel.length ? 'เลือก ' + sel.length + ' ชิ้น · ลากชิ้นใดก็ได้ที่เลือกไว้เพื่อย้ายทั้งชุด หรือกดลูกศร (Shift = ทีละ 5 ช่อง)' : 'ไม่มีชิ้นไหนอยู่ในกรอบทั้งชิ้น ลองลากกรอบให้ใหญ่ขึ้น');
+      return;
     }
     this.setState({ drag: null });
   }
@@ -1078,7 +1089,7 @@ class Component extends DCLogic {
 
     const groups = GROUPS.map(([g, label], i) => {
       const act = curG === g, t = act ? s.tool : s.last[g];
-      return { label, icon: TOOLS[t].icon, title: label + ' · ' + TOOLS[t].name, onClick: () => { this.setState({ tool: t, fly: s.fly === g ? null : g }); }, s: { position: 'relative', height: 60, margin: '0 6px', border: 0, borderLeft: act ? '3px solid #ffd000' : '3px solid transparent', background: act ? '#1c1c1c' : (s.fly === g ? '#1a1a1a' : 'transparent'), color: act ? '#ffd000' : '#cfcfcf', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, cursor: 'pointer', padding: 0 } };
+      return { label, icon: TOOLS[t].icon, title: label + ' · ' + TOOLS[t].name, onClick: () => { const many = Object.keys(TOOLS).filter(n => TOOLS[n].g === g).length > 1; this.setState({ tool: t, fly: many && s.fly !== g ? g : null }); }, s: { position: 'relative', height: 60, margin: '0 6px', border: 0, borderLeft: act ? '3px solid #ffd000' : '3px solid transparent', background: act ? '#1c1c1c' : (s.fly === g ? '#1a1a1a' : 'transparent'), color: act ? '#ffd000' : '#cfcfcf', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, cursor: 'pointer', padding: 0 } };
     });
     const flyIdx = GROUPS.findIndex(g => g[0] === s.fly);
     const flyItems = s.fly ? Object.keys(TOOLS).filter(t => TOOLS[t].g === s.fly).map(t => ({ name: TOOLS[t].name, icon: TOOLS[t].icon, key: TOOLS[t].key || '', onClick: () => this.pickTool(t), s: { width: '100%', height: 42, display: 'flex', alignItems: 'center', gap: 12, padding: '0 14px', border: 0, background: s.tool === t ? '#262626' : 'transparent', color: s.tool === t ? '#ffd000' : '#f2f0e8', fontSize: 13, fontWeight: 600, cursor: 'pointer', borderLeft: s.tool === t ? '3px solid #ffd000' : '3px solid transparent' } })) : [];
@@ -1086,7 +1097,7 @@ class Component extends DCLogic {
 
     let items = [], cones = [];
     if (ready) {
-      items = BPL.sorted(els).map(e => { const it = BPL.view(e, { imgs: s.imgs, sel: selSet, v2: true }); it.box.cursor = s.tool === 'select' && !this.space ? (e.type === 'cam' ? 'pointer' : 'move') : 'crosshair'; it.down = ev => this.elDown(ev, e.id); it.dbl = () => { this.setState({ sel: [e.id] }); this.focusPrimary(); }; if (s.focusZ && BPL.zOf(e) !== s.focusZ) { it.box.opacity = (it.box.opacity ?? 1) * 0.15; it.box.pointerEvents = 'none'; } return it; });
+      items = BPL.sorted(els).map(e => { const it = BPL.view(e, { imgs: s.imgs, sel: selSet, v2: true }); it.box.cursor = s.tool === 'select' && !this.space ? (e.type === 'cam' ? 'pointer' : 'move') : s.tool === 'marq' && !this.space && selSet.has(e.id) ? 'move' : 'crosshair'; it.down = ev => this.elDown(ev, e.id); it.dbl = () => { this.setState({ sel: [e.id] }); this.focusPrimary(); }; if (s.focusZ && BPL.zOf(e) !== s.focusZ) { it.box.opacity = (it.box.opacity ?? 1) * 0.15; it.box.pointerEvents = 'none'; } return it; });
       const strong = { fill: 'rgba(255,200,0,.30)', stroke: '#c99700', strokeWidth: 1.5 }, soft = { fill: 'rgba(255,200,0,.10)', stroke: 'rgba(190,140,0,.45)', strokeWidth: 1 };
       if (s.showCones) cones = cams.filter(c => !s.focusZ || BPL.zOf(c) === s.focusZ).map(c => ({ d: BPL.cone(c), s: selSet.has(c.id) ? strong : soft }));
       else if (one && one.type === 'cam') cones = [{ d: BPL.cone(one), s: strong }];
