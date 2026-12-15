@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="../assets/styles.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
 <style>
-:root{--color-bg:#121212;--color-surface:#1b1b1b;--color-text:#f2f0e8;--color-accent:#ffd000;--color-divider:#333;
+:root{--cone:rgba(34,211,238,.13);--cone-line:rgba(34,211,238,.6);--cone-hi:rgba(34,211,238,.38);--cone-hi-line:#22d3ee;--color-bg:#121212;--color-surface:#1b1b1b;--color-text:#f2f0e8;--color-accent:#ffd000;--color-divider:#333;
 --color-neutral-100:#1c1c1c;--color-neutral-200:#232323;--color-neutral-300:#2e2e2e;--color-neutral-400:#444;--color-neutral-500:#666;--color-neutral-600:#888;--color-neutral-700:#a6a6a6;--color-neutral-800:#cfcfcf;--color-neutral-900:#ececec;
 --color-accent-100:#2a2408;--color-accent-200:#3b330b;--color-accent-300:#5c4f0e;--color-accent-400:#ffe04d;--color-accent-500:#ffd000;--color-accent-600:#ffdc3d;--color-accent-700:#ffd000;--color-accent-800:#ffe680;--color-accent-900:#fff4c2;
 --shadow-sm:0 1px 2px rgba(0,0,0,.5);--shadow-md:0 4px 14px rgba(0,0,0,.5);--shadow-lg:0 16px 40px rgba(0,0,0,.65);
@@ -70,8 +70,8 @@ input[type=range]{accent-color:#ffd000;width:100%}
     <div data-hide-narrow="1" style="font-size:11px;color:#8a8a8a;white-space:nowrap;text-align:right;line-height:1.3">{{ updatedLabel }}<br/><b style="color:#ffd000">{{ updated }}</b></div>
   </header>
 
-  <main ref="{{ canvasRef }}" onPointerDown="{{ canvasDown }}" style="{{ canvasStyle }}">
-    <div style="{{ worldStyle }}">
+  <main ref="{{ canvasRef }}" onPointerDown="{{ canvasDown }}" onClick="{{ canvasClick }}" style="{{ canvasStyle }}">
+    <div data-world="1" style="{{ worldStyle }}">
       <svg width="{{ worldW }}" height="{{ worldH }}" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:39">
         <sc-for list="{{ cones }}" as="c" hint-placeholder-count="0"><path d="{{ c.d }}" style="{{ c.s }}"></path></sc-for>
       </svg>
@@ -222,7 +222,7 @@ input[type=range]{accent-color:#ffd000;width:100%}
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
-  state = { listening: false, cage: null, ready: false, layout: null, imgs: {}, zoom: 0.5, pan: { x: 0, y: 0 }, hover: null, open: null, q: '', showCones: false, light: '', drag: null, online: true };
+  state = { anim: false, listening: false, cage: null, ready: false, layout: null, imgs: {}, zoom: 0.5, pan: { x: 0, y: 0 }, hover: null, open: null, q: '', showCones: false, light: '', drag: null, online: true };
 
   componentDidMount() {
     const go = async () => {
@@ -262,6 +262,21 @@ class Component extends DCLogic {
     const z = Math.max(0.05, Math.min(2, Math.min((r.width - 48) / (b.w * BPL.CW), (r.height - 48) / (b.h * BPL.CH))));
     this.setState({ zoom: z, pan: { x: (r.width - b.w * BPL.CW * z) / 2 - b.x * BPL.CW * z, y: 24 - b.y * BPL.CH * z } });
   };
+  // animate the next pan/zoom change only (wheel and drag stay instant)
+  glide(st) { clearTimeout(this._gt); this.setState({ ...st, anim: true }); this._gt = setTimeout(() => this.setState({ anim: false }), 420); }
+  // click on empty floor: zoom in a little around the click point
+  canvasClick = ev => {
+    if (this._itemHit) { this._itemHit = false; return; }
+    if (this.moved || !this.cv || !this.state.ready || this.state.cage) return;
+    if (!(ev.target === this.cv || (ev.target.closest && ev.target.closest('[data-world]')))) return;
+    const r = this.cv.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, { zoom, pan } = this.state, z = Math.min(3, zoom * 1.6);
+    this.userMoved = true; this.glide({ zoom: z, pan: { x: mx - (mx - pan.x) * z / zoom, y: my - (my - pan.y) * z / zoom } });
+  };
+  // click on a drop / camera: bring it to the middle at a comfortable zoom (enough to see what is around it)
+  zoomTo(el) {
+    if (!this.cv) return; const r = this.cv.getBoundingClientRect(), z = Math.max(this.state.zoom, 0.75), [cx, cy] = BPL.center(el), off = r.width > 900 ? 220 : 0;
+    this.userMoved = true; this.glide({ zoom: z, pan: { x: (r.width - off) / 2 - cx * z, y: r.height / 2 - cy * z } });
+  }
   zoomBy(f, mx, my) {
     this.userMoved = true;
     const r = this.cv.getBoundingClientRect(); mx = mx ?? r.width / 2; my = my ?? r.height / 2;
@@ -272,7 +287,7 @@ class Component extends DCLogic {
     this.userMoved = true;
     const r = this.cv.getBoundingClientRect(), z = Math.max(this.state.zoom, 1.1), off = r.width > 900 ? 220 : 0;
     const p = this.parentOf(el.id), at = p || el, [ax, ay] = BPL.center(at);
-    this.setState({ zoom: z, pan: { x: (r.width - off) / 2 - ax * z, y: r.height / 2 - ay * z }, open: el.type === 'cage' ? null : el.id, cage: p ? p.id : el.type === 'cage' ? el.id : null, hover: null });
+    this.glide({ zoom: z, pan: { x: (r.width - off) / 2 - ax * z, y: r.height / 2 - ay * z }, open: el.type === 'cage' ? null : el.id, cage: p ? p.id : el.type === 'cage' ? el.id : null, hover: null });
   }
   canvasDown = ev => { if (ev.button !== 0 && ev.button !== 1) return; this.moved = false; this.setState({ drag: { c0: { x: ev.clientX, y: ev.clientY }, pan0: this.state.pan } }); };
   onMove(ev) {
@@ -313,7 +328,7 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state, ready = s.ready && window.BPL, CW = ready ? BPL.CW : 64, CH = ready ? BPL.CH : 22, els = this.els();
     const cols = (s.layout && s.layout.cols) || 92, rows = (s.layout && s.layout.rows) || 92;
-    const KIND = { cage: 'กรง', drop: 'ช่องดร็อป', cam: 'กล้อง', conveyor: 'สายพาน', slide: 'สไลด์', dock: 'ประตู', door: 'ประตูทางเดิน', zone: 'พื้นที่', text: 'ข้อความ', pillar: 'เสา', pin: 'หมุด', wall: 'ผนัง', shape: 'รูปทรง', line: 'เส้น', barrow: 'ลูกศร', curve: 'ลูกศรโค้ง' };
+    const KIND = { cage: 'กรง', drop: 'ช่องดร็อป', cam: 'กล้อง', conveyor: 'สายพาน', slide: 'สไลด์', dock: 'ประตู', door: 'ประตูทางเดิน', zone: 'พื้นที่', text: 'ห้อง / จุด', pillar: 'เสา', pin: 'หมุด', wall: 'ผนัง', shape: 'รูปทรง', line: 'เส้น', barrow: 'ลูกศร', curve: 'ลูกศรโค้ง' };
     const hits = this.matches(s.q), hitSet = new Set(hits.map(e => e.id));
     const openEl = s.open ? this.findAny(s.open) : null, hovEl = s.hover ? this.findAny(s.hover.id) : null;
     const hl = new Set(hitSet); if (openEl) hl.add(openEl.id); if (hovEl) hl.add(hovEl.id);
@@ -323,11 +338,11 @@ class Component extends DCLogic {
     let items = [], cones = [], cageItems = [];
     const mk = (e, inCage) => {
       const it = BPL.view(e, { imgs: s.imgs, hl, dim: inCage ? null : dim, v2: true });
-      const interactive = !['pillar', 'text', 'wall', 'line', 'shape', 'barrow', 'curve'].includes(e.type);
+      const interactive = !['pillar', 'text', 'wall', 'line', 'shape', 'barrow', 'curve'].includes(e.type) || (e.type === 'text' && !!(e.cams && String(e.cams).trim()));
       it.box.cursor = interactive ? 'pointer' : 'inherit';
       it.enter = interactive ? ev => { if (!s.drag) this.setState({ hover: { id: e.id, x: ev.clientX, y: ev.clientY } }); } : undefined;
       it.leave = interactive ? () => { if (this.state.hover && this.state.hover.id === e.id) this.setState({ hover: null }); } : undefined;
-      it.click = !interactive ? undefined : e.type === 'cage' ? () => { if (!this.moved) this.setState({ cage: e.id, open: null, hover: null }); } : () => { if (inCage || !this.moved) this.setState({ open: e.id, hover: null }); };
+      it.click = !interactive ? undefined : e.type === 'cage' ? () => { this._itemHit = true; if (!this.moved) this.setState({ cage: e.id, open: null, hover: null }); } : () => { this._itemHit = true; if (inCage || !this.moved) { this.setState({ open: e.id, hover: null }); if (!inCage) this.zoomTo(e); } };
       return it;
     };
     if (ready) {
@@ -335,11 +350,11 @@ class Component extends DCLogic {
       if (cg) cageItems = BPL.sorted([...(cg.kids || []), ...BPL.cageCams(cg, els)]).map(e => mk(e, true));
       const strong = { fill: 'var(--cone-hi, rgba(255,200,0,.32))', stroke: 'var(--cone-hi-line, #c99700)', strokeWidth: 1.5 };
       const focusCams = new Set();
-      [hovEl, openEl].forEach(x => { if (!x) return; if (x.type === 'cam') focusCams.add(x.id); else if (x.type === 'drop' || x.type === 'dock' || x.type === 'conveyor' || x.type === 'zone' || x.type === 'cage') this.camsOf(x, els).forEach(c => focusCams.add(c.id)); });
+      [hovEl, openEl].forEach(x => { if (!x) return; if (x.type === 'cam') focusCams.add(x.id); else if (x.type === 'drop' || x.type === 'dock' || x.type === 'conveyor' || x.type === 'zone' || x.type === 'cage' || x.type === 'text') this.camsOf(x, els).forEach(c => focusCams.add(c.id)); });
       if (cg) BPL.camsFor(cg, els).forEach(c => focusCams.add(c.id));
       cones = els.filter(e => e.type === 'cam' && (s.showCones || focusCams.has(e.id))).map(c => ({ d: BPL.cone(c), s: focusCams.has(c.id) ? strong : { fill: 'var(--cone, rgba(255,200,0,.10))', stroke: 'var(--cone-line, rgba(190,140,0,.45))', strokeWidth: 1 } }));
     }
-    const worldStyle = { position: 'absolute', left: 0, top: 0, width: cols * CW, height: rows * CH, transformOrigin: '0 0', transform: `translate(${s.pan.x}px,${s.pan.y}px) scale(${s.zoom})`, background: 'var(--map-bg, #fff)', boxShadow: '0 0 0 1px rgba(255,255,255,.08), 0 0 0 1px #000, 0 30px 90px rgba(0,0,0,.75)' };
+    const worldStyle = { position: 'absolute', left: 0, top: 0, width: cols * CW, height: rows * CH, transformOrigin: '0 0', transform: `translate(${s.pan.x}px,${s.pan.y}px) scale(${s.zoom})`, transition: s.anim ? 'transform .4s cubic-bezier(.2,.7,.2,1)' : 'none', background: 'var(--map-bg, #fff)', boxShadow: '0 0 0 1px rgba(255,255,255,.08), 0 0 0 1px #000, 0 30px 90px rgba(0,0,0,.75)' };
     if (BPL.isDark && BPL.isDark()) Object.assign(worldStyle, { backgroundImage: 'radial-gradient(rgba(255,255,255,.07) 1.2px, transparent 1.4px)', backgroundSize: CW + 'px ' + CH + 'px' });
     const canvasStyle = { position: 'relative', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 40%, #171a21 0%, #0c0e12 70%)', cursor: s.drag && this.moved ? 'grabbing' : 'grab', touchAction: 'none', userSelect: 'none' };
 
@@ -411,7 +426,7 @@ class Component extends DCLogic {
       fullScreen: () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); },
       coneBtn: { height: 36, padding: '0 12px', border: '1px solid ' + (s.showCones ? '#ffd000' : '#333'), background: s.showCones ? '#2a2408' : '#161616', color: s.showCones ? '#ffd000' : '#cfcfcf', fontWeight: 700, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' },
       zoomIn: () => this.zoomBy(1.25), zoomOut: () => this.zoomBy(0.8), fit: this.fit,
-      canvasRef: this.canvasRef, canvasDown: this.canvasDown, canvasStyle, worldStyle, worldW: cols * CW, worldH: rows * CH, items, cones,
+      canvasRef: this.canvasRef, canvasDown: this.canvasDown, canvasClick: this.canvasClick, canvasStyle, worldStyle, worldW: cols * CW, worldH: rows * CH, items, cones,
       stop: ev => ev.stopPropagation(),
       logout: () => { if (confirm('ออกจากระบบบนเครื่องนี้?')) BPL.cloud.logout(); },
       hasHover: !!(hovEl && ready && !s.drag), hv, hoverStyle,

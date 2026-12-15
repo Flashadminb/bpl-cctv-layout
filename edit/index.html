@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="../assets/styles.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
 <style>
-:root{--color-bg:#121212;--color-surface:#1b1b1b;--color-text:#f2f0e8;--color-accent:#ffd000;--color-divider:#333;
+:root{--cone:rgba(34,211,238,.13);--cone-line:rgba(34,211,238,.6);--cone-hi:rgba(34,211,238,.38);--cone-hi-line:#22d3ee;--color-bg:#121212;--color-surface:#1b1b1b;--color-text:#f2f0e8;--color-accent:#ffd000;--color-divider:#333;
 --color-neutral-100:#1c1c1c;--color-neutral-200:#232323;--color-neutral-300:#2e2e2e;--color-neutral-400:#444;--color-neutral-500:#666;--color-neutral-600:#888;--color-neutral-700:#a6a6a6;--color-neutral-800:#cfcfcf;--color-neutral-900:#ececec;
 --color-accent-100:#2a2408;--color-accent-200:#3b330b;--color-accent-300:#5c4f0e;--color-accent-400:#ffe04d;--color-accent-500:#ffd000;--color-accent-600:#ffdc3d;--color-accent-700:#ffd000;--color-accent-800:#ffe680;--color-accent-900:#fff4c2;
 --shadow-sm:0 1px 2px rgba(0,0,0,.5);--shadow-md:0 4px 14px rgba(0,0,0,.5);--shadow-lg:0 16px 40px rgba(0,0,0,.65);
@@ -553,7 +553,7 @@ input[type=range]{accent-color:#ffd000;width:100%}
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 // element types whose covering cameras can be listed and edited
-const LINKABLE = ['drop', 'dock', 'conveyor', 'slide', 'door', 'zone', 'pin', 'cage'];
+const LINKABLE = ['drop', 'dock', 'conveyor', 'slide', 'door', 'zone', 'pin', 'cage', 'text'];
 const TOOLS = {
   select: { g: 'sel', name: 'เลือก / ย้าย', key: 'V', icon: 'i-pointer' },
   pan: { g: 'sel', name: 'มือเลื่อนแผ่นงาน', key: 'H', icon: 'i-hand' },
