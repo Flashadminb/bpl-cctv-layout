@@ -216,6 +216,17 @@
     return it;
   }
   const sorted = els => els.slice().sort((a, b) => (zOf(a) - zOf(b)) || (ORDER[a.type] - ORDER[b.type]));
+  // cameras folded into a cage are drawn shrunk inside the cage box
+  function place(els) {
+    const cg = {}; els.forEach(e => { if (e.type === 'cage') cg[e.id] = e; });
+    return els.map(e => {
+      const c = e.type === 'cam' && e.cage && cg[e.cage]; if (!c) return e;
+      const sx = c.w / (c.kw || c.w), sy = c.h / (c.kh || c.h);
+      return { ...e, x: c.x + ((e.cx || 0) + e.w / 2) * sx - e.w / 2, y: c.y + ((e.cy || 0) + e.h / 2) * sy - e.h / 2 };
+    });
+  }
+  // the cameras of a cage at their full-size spots inside the pop-up
+  const cageCams = (cage, els) => els.filter(e => e.type === 'cam' && e.cage === cage.id).map(e => ({ ...e, x: e.cx || 0, y: e.cy || 0 }));
   function bounds(els) { if (!els.length) return { x: 0, y: 0, w: 10, h: 10 }; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; els.forEach(e => { x0 = Math.min(x0, e.x); y0 = Math.min(y0, e.y); x1 = Math.max(x1, e.x + e.w); y1 = Math.max(y1, e.y + e.h); }); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }
 
   // ---------- Google Sheets paste import ----------
@@ -245,5 +256,5 @@
     return out;
   }
 
-  window.BPL = { CW, CH, uid, colName, defaultLayout, load, save, onChange, img, compress, exportFile, importFile, covers, camsFor, seenBy, cone, view, sorted, primaryKey, fitFs, paper, zOf, DEFZ, bounds, center, parseSheet, ARROW };
+  window.BPL = { CW, CH, uid, colName, defaultLayout, load, save, onChange, img, compress, exportFile, importFile, covers, camsFor, seenBy, cone, view, sorted, primaryKey, fitFs, paper, zOf, DEFZ, bounds, place, cageCams, center, parseSheet, ARROW };
 })();
