@@ -1123,7 +1123,7 @@ class Component extends DCLogic {
     let items = [], cones = [];
     if (ready) {
       items = BPL.sorted(els).map(e => { const it = BPL.view(e, { imgs: s.imgs, sel: selSet, v2: true }); it.box.cursor = s.tool === 'select' && !this.space ? (e.type === 'cam' ? 'pointer' : 'move') : s.tool === 'marq' && !this.space && selSet.has(e.id) ? 'move' : 'crosshair'; it.down = ev => this.elDown(ev, e.id); it.dbl = () => { this.setState({ sel: [e.id] }); this.focusPrimary(); }; if (s.focusZ && BPL.zOf(e) !== s.focusZ) { it.box.opacity = (it.box.opacity ?? 1) * 0.15; it.box.pointerEvents = 'none'; } return it; });
-      const strong = { fill: 'rgba(255,200,0,.30)', stroke: '#c99700', strokeWidth: 1.5 }, soft = { fill: 'rgba(255,200,0,.10)', stroke: 'rgba(190,140,0,.45)', strokeWidth: 1 };
+      const strong = { fill: 'var(--cone-hi, rgba(255,200,0,.32))', stroke: 'var(--cone-hi-line, #c99700)', strokeWidth: 1.5 }, soft = { fill: 'var(--cone, rgba(255,200,0,.10))', stroke: 'var(--cone-line, rgba(190,140,0,.45))', strokeWidth: 1 };
       if (s.showCones) cones = cams.filter(c => !s.focusZ || BPL.zOf(c) === s.focusZ).map(c => ({ d: BPL.cone(c), s: selSet.has(c.id) ? strong : soft }));
       else if (one && one.type === 'cam') cones = [{ d: BPL.cone(els.find(e => e.id === one.id) || one), s: strong }];
     }

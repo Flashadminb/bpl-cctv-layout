@@ -333,11 +333,11 @@ class Component extends DCLogic {
     if (ready) {
       items = BPL.sorted(els).map(e => mk(e, false));
       if (cg) cageItems = BPL.sorted([...(cg.kids || []), ...BPL.cageCams(cg, els)]).map(e => mk(e, true));
-      const strong = { fill: 'rgba(255,200,0,.32)', stroke: '#c99700', strokeWidth: 1.5 };
+      const strong = { fill: 'var(--cone-hi, rgba(255,200,0,.32))', stroke: 'var(--cone-hi-line, #c99700)', strokeWidth: 1.5 };
       const focusCams = new Set();
       [hovEl, openEl].forEach(x => { if (!x) return; if (x.type === 'cam') focusCams.add(x.id); else if (x.type === 'drop' || x.type === 'dock' || x.type === 'conveyor' || x.type === 'zone' || x.type === 'cage') this.camsOf(x, els).forEach(c => focusCams.add(c.id)); });
       if (cg) BPL.camsFor(cg, els).forEach(c => focusCams.add(c.id));
-      cones = els.filter(e => e.type === 'cam' && (s.showCones || focusCams.has(e.id))).map(c => ({ d: BPL.cone(c), s: focusCams.has(c.id) ? strong : { fill: 'rgba(255,200,0,.10)', stroke: 'rgba(190,140,0,.45)', strokeWidth: 1 } }));
+      cones = els.filter(e => e.type === 'cam' && (s.showCones || focusCams.has(e.id))).map(c => ({ d: BPL.cone(c), s: focusCams.has(c.id) ? strong : { fill: 'var(--cone, rgba(255,200,0,.10))', stroke: 'var(--cone-line, rgba(190,140,0,.45))', strokeWidth: 1 } }));
     }
     const worldStyle = { position: 'absolute', left: 0, top: 0, width: cols * CW, height: rows * CH, transformOrigin: '0 0', transform: `translate(${s.pan.x}px,${s.pan.y}px) scale(${s.zoom})`, background: 'var(--map-bg, #fff)', boxShadow: '0 0 0 1px rgba(255,255,255,.08), 0 0 0 1px #000, 0 30px 90px rgba(0,0,0,.75)' };
     if (BPL.isDark && BPL.isDark()) Object.assign(worldStyle, { backgroundImage: 'radial-gradient(rgba(255,255,255,.07) 1.2px, transparent 1.4px)', backgroundSize: CW + 'px ' + CH + 'px' });
@@ -388,7 +388,7 @@ class Component extends DCLogic {
       cageStage = { position: 'relative', width: W * sc, height: H * sc, margin: '0 auto', background: 'var(--map-bg, #fff)', boxShadow: '0 0 0 1px rgba(255,255,255,.1), 0 0 40px rgba(255,208,0,.12)' };
       cageWorld = { position: 'absolute', left: 0, top: 0, width: W, height: H, transform: 'scale(' + sc + ')', transformOrigin: '0 0' };
       const inCage = BPL.cageCams(cg, els), act = new Set([openEl, hovEl].filter(Boolean).flatMap(x => x.type === 'cam' ? [x.id] : this.camsOf(x, els).map(c => c.id)));
-      cageCones = inCage.map(c => ({ d: BPL.cone(c), s: act.has(c.id) ? { fill: 'rgba(255,200,0,.32)', stroke: '#c99700', strokeWidth: 1.5 } : { fill: 'rgba(255,200,0,.10)', stroke: 'rgba(190,140,0,.45)', strokeWidth: 1 } }));
+      cageCones = inCage.map(c => ({ d: BPL.cone(c), s: act.has(c.id) ? { fill: 'var(--cone-hi, rgba(255,200,0,.32))', stroke: 'var(--cone-hi-line, #c99700)', strokeWidth: 1.5 } : { fill: 'var(--cone, rgba(255,200,0,.10))', stroke: 'var(--cone-line, rgba(190,140,0,.45))', strokeWidth: 1 } }));
       const cc = [...new Map([...inCage.map(c => els.find(e => e.id === c.id)), ...BPL.camsFor(cg, els)].filter(Boolean).map(c => [c.id, c])).values()].sort((a, b) => (parseInt(a.no, 10) || 0) - (parseInt(b.no, 10) || 0));
       cageCams = cc.map(c => ({ t: c.no, onClick: () => this.focus(c) }));
       cageSub = (cg.kids || []).filter(k => k.type === 'drop').length + ' ช่องดร็อป · คลิกช่องเพื่อดูกล้อง · ในแผนผังจริงกรงนี้อยู่ในกรอบลายเหลือง';
