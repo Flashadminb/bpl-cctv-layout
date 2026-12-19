@@ -27,6 +27,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0e0e0e;color:#f2f0e8;
 *{box-sizing:border-box}
 a{color:#ffd000} a:hover{color:#ffe680}
 input,textarea,select,button{font-family:inherit}
+button{color:inherit}button.tag{background:#1d1d1d;color:#ffd000}button.tag:hover{background:#2e2e2e}
 button:disabled{opacity:.35;cursor:not-allowed}
 ::selection{background:#ffd000;color:#111}
 :focus-visible{outline:2px solid #ffd000;outline-offset:2px}
@@ -1189,7 +1190,7 @@ class Component extends DCLogic {
       if (e.type === 'pillar' || e.type === 'wall') { const vert = e.h > e.w, L = e.w === e.h ? 2 : Math.max(e.w, e.h), S = e.w === e.h ? 0.5 : Math.min(e.w, e.h); typeOptsTitle = 'แนว'; typeOpts = [['v', 'แนวตั้ง', vert, { w: S, h: L }], ['h', 'แนวนอน', e.w > e.h, { w: L, h: S }]].map(([v, t, on, p]) => ({ t, s: segBtn(on), onClick: () => this.update(e.id, p) })); }
       if (e.type === 'cam' && ready) {
         modelOpts = Object.keys(MODEL).map(m => ({ t: MODEL[m].t, s: segBtn((e.model || 'bullet') === m), onClick: () => this.update(e.id, { model: m, fov: MODEL[m].fov, range: Math.max(e.range || 0, m === 'ptz' ? 200 : 0) || MODEL[m].range }) }));
-        camSliders = [['ทิศ °', 'dir', 0, 359], ['มุมกว้าง °', 'fov', 10, 360], ['ระยะ', 'range', 20, 600]].map(([label, k, min, max]) => ({ label, min, max, value: e[k] || 0, onChange: ev => this.update(e.id, { [k]: +ev.target.value }, e.id + k) }));
+        camSliders = [['ทิศ °', 'dir', 0, 359], ['มุมกว้าง °', 'fov', 10, 360], ['ระยะ', 'range', 20, 3000]].map(([label, k, min, max]) => ({ label, min, max, value: e[k] || 0, onChange: ev => this.update(e.id, { [k]: +ev.target.value }, e.id + k) }));
         seenList = BPL.seenBy(e, els).slice(0, 30).map(x => ({ t: x.type === 'drop' ? (x.branch || x.fd || 'ช่อง') : (x.label || KIND[x.type]), onClick: () => this.setState({ sel: [x.id] }) }));
       }
       if (ready && LINKABLE.includes(e.type)) {
